@@ -1,7 +1,9 @@
 # Economies, currencies and balance
 
 Resource flows, sinks, cost and XP curves, multiple currencies, persistent online economies, balance between options,
-and modelling an economy before players touch it. Sources: `evidence/economy.jsonl`. Idle-specific cost and prestige
+costs the hero pays out of themselves (years, sanity, sleep), upkeep that comes due, time slots as the scarce
+currency, and modelling an economy before players touch it. Sources: `evidence/economy.jsonl`; the toll, upkeep and
+time-slot sections, `evidence/economy-tolls.jsonl`. Idle-specific cost and prestige
 math is `genres/idle.md`. Most economy evidence is designers' statements of intent and practitioner courses; the
 research (Castronova, Dormans, Heeks at abstract level, a bachelor's thesis) measures no design intervention. No maker
 has published a measured effect of a sink on inflation.
@@ -136,6 +138,62 @@ long it lasts (inference).
   `motivation.md`. Ask whether each action visibly does something that belongs to the person, at the light end too. A
   pacing question about how many weeks a light user needs to reach an unlock is the sign the frame is wrong
   (inference).
+
+## A toll the hero pays must be able to bind
+
+Costs paid out of the protagonist (years, sanity, stress, sleep) rather than a wallet. Mostly designers on
+their own games; no source measures how players respond to a toll's size or stages.
+
+- A toll that only colours gets ignored. Amnesia's sanity lost its consequences and "just became a feature with few
+  gameplay implications"; its maker lists "for most players, the sanity system was not working at all" among the
+  game's faults (developer, Grip, partial).
+- A limit nobody reaches is the same failure. Sunless Sea's terror "lacked bite" because captains really worked to a
+  500 meter behind the 100 limit; the fix was a second stat that only rises, with death at its top (developer,
+  Failbetter, partial).
+- Soft thresholds change play before the limit. Crusader Kings 3's stress breaks aim "not to prohibit or punish" but to
+  "make them think twice" (developer, Paradox, snippet); Darkest Dungeon shows the stress number but not what an
+  affliction will do (developer, partial). Disco Elysium and Sifu end the run at their limits (opinion and developer).
+- Read the toll on the body, and ramp it. Sifu shows age on the model, charges 1, 2, then 3 years on successive deaths,
+  and each stage changes play (less health, more attack) rather than only subtracting (developer, Sloclap, partial).
+- A binding toll draws calls for a dial: Pathologic 2 added about 20 sliders and Sifu a gentler mode after launch
+  (snippets).
+
+Rule (inference): give a toll a limit the player can actually reach, stages that change play before it, the meter on
+show and the effects readable on the character; ramp the price per use. If it only colours, put the stake elsewhere.
+Null: no source gives one payment as a share of a playthrough.
+
+## Upkeep: show every renewal, restore by paying, and floor what was earned
+
+Things made or taken on earlier that decay and need renewing. One developer account and a few snippets.
+
+- A colony game's makers called their own per-building upkeep (unpaid buildings stop) a design error: it "rewards a
+  player with a more efficient economy for making their game require more micromanagement". They reframed payment as
+  charging a building up, and their earlier repair system failed because players couldn't see it (developer, Gas Lamp
+  Games, partial; self-report).
+- Players call decay unfair when its timer is hidden, not when it bites, and ask for one list of every timer (opinion,
+  Funcom forum, partial).
+- Persona 3's remake dropped the permanent "Broken" link and loosened "Reverse" (developer, Famitsu via VGC, partial; no
+  reason given). Stardew's friendship decay stops at a floor except for a spouse (snippet, wiki).
+
+Rule (inference): a renewal shown on the object and fixed by one "pay to restore" act is the safe default; hidden,
+per-item upkeep punished by shutdown is the shape players and its makers rejected. Null: no source gives a renewal-to-new-work
+ratio or a lead time.
+
+## Time slots as the currency: offer more than fits, and let a miss cost the thread, not the run
+
+A calendar of days with a few slots each, where choosing what to do is the decision. Two developer statements and
+practitioner essays; no maker states an offered-to-doable ratio.
+
+- Dead Rising's producer tuned the 72-hour clock so a first run may miss it and a second or third should not (developer,
+  Ohara, partial). A later entry dropped the timer after players couldn't see everything (opinion, secondhand).
+- Metaphor's director: "We didn't want players to feel limited by time" (developer, Hashino, partial).
+- A time-limited choice works when one option always moves the story on; a lost option should vanish because the world
+  moved on, not by an arbitrary rule (practitioner, Bishop 2009). Once time is scarce, an action's cost is what else
+  the slot could have bought (practitioner, Henshell 2016).
+- Persona 4 shows a few days ahead early and a month at a time late (developer, Hashino via summary).
+
+Rule (inference): when players feel rushed, loosen the deadline before the offer (both makers who changed one loosened
+time). Keep a miss local to the thread skipped. Grow the planning horizon with the game.
 
 ## Model before playtesting, through the game's own code
 

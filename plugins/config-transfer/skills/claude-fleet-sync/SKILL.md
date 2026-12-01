@@ -270,5 +270,7 @@ commands and `verify`. The hand-reconcile step only matters when content actuall
   permitted`) has drifted out of its TPM policy, but a cred encrypted there today still works.** `creds` picks
   the newest copy as the source, so that host blocks every refresh. Confirm another host decrypts the same
   creds, move the broken host's copies to holding, and re-run `creds`, which then `[create]`s them from a
-  healthy host.
+  healthy host. **Run it from a different host:** `creds-sync.sh` reaches every host over ssh, and a host can't ssh
+  to itself in BatchMode, so it lists itself as "unreachable" and never repairs itself. Seen once: every cred on
+  one host broke right after an OS upgrade (likely trigger, not proven).
 - Not a daemon. Re-run after meaningful changes, or wrap step-by-step in `/loop`.

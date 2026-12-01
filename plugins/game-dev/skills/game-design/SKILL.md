@@ -1,6 +1,6 @@
 ---
 name: game-design
-description: "Game design for any genre and gamified apps. Use when designing or reviewing fun, game feel, controls, polish; 'dopamine' claims; onboarding, players stuck on how to progress, hidden unlocks; rewards, streaks; currencies, cost or XP curves, balance; difficulty, failure, checkpoints; loot, odds, pity timers; multiplayer, leaderboards; choices and consequences, dilemmas, promises; genre conventions (roguelike, idle/prestige, puzzle, story, spoilers); playtests; quality-of-life vs friction, hand-holding; a HUD, touch controls, settings. NOT game prose (writing-craft) or data dashboards (ui-craft)."
+description: "Game design for any genre and gamified apps. Use when designing or reviewing fun, game feel, controls, polish; 'dopamine' claims; onboarding, players stuck on how to progress, hidden unlocks; rewards, streaks; currencies, cost or XP curves, balance; costs paid in health, sanity, years or sleep, upkeep and renewals, calendar slots and deadlines; difficulty, failure, checkpoints; loot, odds, pity timers; multiplayer, leaderboards; choices and consequences, dilemmas, promises; genre conventions (roguelike, idle/prestige, puzzle, story, cozy, shop/counter games, spoilers); playtests; quality-of-life vs friction, hand-holding; a HUD, touch controls, settings. NOT game prose (writing-craft) or data dashboards (ui-craft)."
 ---
 
 # Game design
@@ -40,7 +40,7 @@ an economy or a pacing change gets the whole loop.
 | Tutorials, first-session teaching, hints, popups, when to explain a mechanic, skippable or missable lessons, glows vs words, teaching a change as it happens | `references/onboarding.md` |
 | "I don't know how to progress": goals, unlock conditions, which bar moves the story, hidden waits, yellow paint and route marking | `references/progress.md` |
 | Rewards, streaks, curiosity gaps, return visits, session and week pacing, "one more turn", decisions without a fail state | `references/motivation.md` |
-| Currencies, faucets and sinks, inflation, multiple currencies, cost and XP curves, balance, dominant strategies, RMT, modelling an economy | `references/economy.md` |
+| Currencies, faucets and sinks, inflation, multiple currencies, cost and XP curves, balance, dominant strategies, RMT, tolls the hero pays (years, sanity, stress, sleep), upkeep and renewals, time slots and calendars as the scarce currency, modelling an economy | `references/economy.md` |
 | Difficulty, adaptive difficulty, assists and modes, failure, checkpoints, fairness | `references/difficulty.md` |
 | Random drops and rolls, displayed odds, weighted randomness, pity timers, input vs output randomness, loot boxes | `references/randomness.md` |
 | Co-op, competition, toxicity, reporting, matchmaking, leaderboards, gifting, light social features | `references/social.md` |
@@ -48,7 +48,7 @@ an economy or a pacing change gets the whole loop.
 | Automation, player-written rules and which conditions they can test, simulations, overlays, tooltips, recipe inputs, "why did it do that" | `references/legibility.md` |
 | Quality-of-life features, convenience vs meaningful friction, fast travel, skips, auto-anything, over-teaching or hand-holding that made it less fun | `references/friction.md` |
 | Screen layout, HUD, diegetic UI, an interface that grows, touch targets, hover, mobile browser viewport, settings/options menus | `references/game-ui.md` |
-| What players of a genre expect: roguelike, puzzle, strategy/4X, platformer, simulation | `references/genres/overview.md` |
+| What players of a genre expect: roguelike, puzzle, strategy/4X, platformer, simulation, cozy, shop/counter | `references/genres/overview.md` |
 | Story-driven games: delivery, pacing story against play, choices and agency, delayed consequences, dilemmas, reacting to patterns, choices with long absences, mysteries solved by learning, spoilers | `references/genres/narrative.md` |
 | Idle and incremental games: offline progress, exponential costs, prestige | `references/genres/idle.md` |
 

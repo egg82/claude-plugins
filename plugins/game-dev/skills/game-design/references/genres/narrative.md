@@ -217,9 +217,15 @@ present, never through a timer that expired while away; a dilemma waits for them
   this sense of discovery": each vignette had a mechanic new to the player that had to be learnable by trying, to
   keep players in a "beginner's mind" (developer, Dallas, GDC 2018, captions searched by keyword, not read in full).
   A story-led reason to teach nothing, which only works when every mechanic is discoverable (`../onboarding.md`).
+- The tabletop Three Clue Rule: "For any conclusion you want the PCs to make, include at least three clues", because
+  "your plans never survive contact with the players" (practitioner, Justin Alexander, The Alexandrian, 2008, read
+  in full). Written for game masters; a computer game can't improvise a fourth clue, so it needs all three up front.
+- Inference: reward a deduction through ordinary choices; an option that appears only when the player is right gives
+  the answer away. Recognise a deduction fast once made, so the player can tell skill from luck, and keep long delays
+  for moral consequences, where delay adds weight (see "Consequences" above).
 
 Rule: this is the stated-progress rule at its purest. The log or book says what is open and how far along it is;
-the route stays the player's.
+the route stays the player's. Every conclusion the design depends on gets at least three clues, in different forms.
 
 ## Surprise and spoilers
 

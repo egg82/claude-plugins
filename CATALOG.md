@@ -225,7 +225,7 @@ rather than a dependency.
 
 | Skill | Mentioned by | Hooks it mentions |
 |---|---|---|
-| `agentic-engineering` | `hook:held-ledger-raise-gate`, `skill:bug-hunt`, `skill:fanout-craft`, `skill:game-design`, `skill:hunt-sweep`, `skill:verification-gate`, `stance:code-design-stances`, `stance:prefer-subtraction`, `stance:skill-authoring-craft` | `held-ledger-raise-gate` |
+| `agentic-engineering` | `hook:held-ledger-raise-gate`, `skill:bug-hunt`, `skill:fanout-craft`, `skill:game-design`, `skill:hunt-sweep`, `skill:verification-gate`, `stance:code-design-stances`, `stance:finish-it-dont-hand-back-a-plan`, `stance:prefer-subtraction`, `stance:skill-authoring-craft` | `held-ledger-raise-gate` |
 | `always-on-prune` | `skill:cc-tool-vet`, `skill:config-hygiene`, `skill:skill-golf` | - |
 | `api-contract-first` | `skill:hunt-sweep`, `skill:verification-gate` | - |
 | `audio-curation` | `skill:promo-video`, `skill:shell-footguns` | - |

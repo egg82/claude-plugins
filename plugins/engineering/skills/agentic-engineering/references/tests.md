@@ -12,7 +12,10 @@ audits and gate craft: `verification-gate`. (SKILL.md §5 and §6.)
   contract, writes the tests, and the writer adds no duplicate. Isolation measurably helps; a second
   suite beside it is unmeasured (`references/evidence.md`). In repo A a blind suite found a real
   undo bug the implementation-aware tests missed. **This is the best use of an agent for a team that
-  designs well and is short on test-writing time.**
+  designs well and is short on test-writing time.** When the tester reads the contract through `pydoc`, a docstring
+  under a module constant never reaches it (Python keeps no attribute docstrings at runtime): in one repo a whole
+  retention rule sat there and the blind suite tested guesses. Put contract rules in module, class or function
+  docstrings, and have the tester list every rule it had to infer.
 - **Test depth follows risk, tiered once in the engineering doc** (the template's table): silent or
   data-losing logic gets behaviour-level tests first; glue one smoke test per entry point; UI
   render-and-look, never snapshots; one-off scripts none. In audited repos tests were about half of

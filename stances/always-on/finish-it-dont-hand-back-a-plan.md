@@ -16,6 +16,10 @@ the user's wall-clock, not mine.
   blocked** — "a good stopping point" is the trap.
 - **Keep the agent slots full:** collect a finished agent, verify, push, dispatch the next item in the
   same turn.
+- **Waiting on one item is not being blocked.** While a PR waits on CI or a merge, start independent
+  work or stack the next item on its branch; after a fix every waiting branch needs, push them all at once; and when a
+  mechanism forces items to land one at a time, fix the mechanism instead of draining the queue serially. Method:
+  `agentic-engineering`'s `references/steering-and-landing.md`, "Keep the pipeline parallel".
 - **A plan sentence is a smell.** Either do X or name what blocks it — a file another agent holds, an
   answer only the user can give, a credential. Blocked is a real answer; unstarted is not.
 - **A handoff is a plan too.** When you write one and work remains, start the successor session

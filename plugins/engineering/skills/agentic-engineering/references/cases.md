@@ -101,6 +101,16 @@ Reruns that later passed, read from CI logs:
 The second and third kinds break `verification-gate`'s existing rules (poll, never sleep; injected clocks).
 The first is the time gate itself: a one-sample pass/fail on a noisy runner.
 
+## An agent queue runs single file
+
+An orchestrator landed labelled PRs strictly in turn. Each PR committed generated files matching its own head, and
+most changes rewrote the same files, so every merge made the other open PRs stale and cost each another long CI run.
+Writer slots sat empty while merges waited. A test-harness change merged green because its PR's default plan never
+exercised the harness, then failed every full run. A squash-merged parent made its stacked child conflict on every
+line until the child was merged with `-s ours` against the parent tip it already held. Fixes: generated-file diffs
+report on the PR and a nightly job commits them; a shared fix merged into every waiting branch and pushed together;
+harness changes take the full run.
+
 ## A hand-written Java service: the human baseline
 
 A Java service built mostly by hand with a little browser chat help, and the decoupling is sound:

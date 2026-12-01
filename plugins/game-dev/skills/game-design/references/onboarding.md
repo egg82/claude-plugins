@@ -144,6 +144,12 @@ Hayes).
   shown minutes before the timed action whose countdown it describes reads as pointless:
   the player has no reason to believe a note until the screen shows something that matches it. Shown at the moment the
   countdown appears, the note is a one-line tutorial for that mechanic and hard to miss (inference, an illustrative case, not measured).
+- **A first lesson that permits any action teaches no cause and effect.** Make the first case tiny, allow exactly one
+  action per step (everything else inert), then name the cause of the result in one line; later cases add one idea
+  each while the guide steps back. This is the guided end of the fading-support middle above, applied to the first
+  encounter only. Naming the rule behind each step makes the lesson a worked example of the reasoning the player will
+  repeat alone (inference, not measured; the worked-example effect in learning research is cited from memory,
+  unverified).
 
 ## A lesson the player must read cannot be missable
 

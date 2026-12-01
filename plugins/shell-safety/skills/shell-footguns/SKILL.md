@@ -59,7 +59,7 @@ announce themselves, so the defence is checking the result rather than the exit 
 - **A status check, watcher or wait loop said success (or failure) and you are not sure it is true** —
   `grep -q` under pipefail, formatters (`tail`/`sed`/`tee`) masking status, `$(cmd || fallback)`,
   unguarded `echo "PUSHED"`, `git commit …; git push` running after a failed commit, `git add` with a dead pathspec, `tty`/`psql` errors on stdout,
-  `pipestatus` vs `PIPESTATUS` → `references/exit-status-masking.md`.
+  `pipestatus` vs `PIPESTATUS`, an inline `\1` in `[[ =~ ]]` (a quote, never matches) → `references/exit-status-masking.md`.
 - **Matching or killing processes, `ssh … bash -s`, `sudo` eating stdin, `while read` loops calling
   ssh/az/kubectl, `kubectl exec` data or long jobs, detaching work, Vault output, writing memory or
   skill files from Bash, a debug pod cloned from a Deployment, a podman bind mount with `:Z`/`:z` (relabel
