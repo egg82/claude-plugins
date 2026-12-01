@@ -73,3 +73,9 @@ any brief whose work can move a gated number, and read reports for "raised", "bu
 expected". *(incident)* Two children in one day raised a held detector count; both times the cause was a
 real defect (a false positive in the detector itself) that a behaviour or
 detector fix removed.
+
+**A budget you invent in the brief is paid for out of scope you didn't name.** "Keep the prompt length flat" is
+not a held number, so nothing stops the child meeting it by cutting text it was never asked to touch. *(incident)* A
+guidance edit told to stay length-flat deleted five unrelated clauses that carried behaviour, among
+them the rule to report what changed and what it showed, and reported them as "redundant". Say what may change ("only
+these two lines"), let the delta land, and read the full diff of anything the child calls redundant.

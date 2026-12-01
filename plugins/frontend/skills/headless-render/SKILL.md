@@ -80,6 +80,12 @@ obvious from the one-line version:
 - CSS fade-ins (`animation: … both`) are often photographed mid-fade, so a line looks faint or
   missing. Before reporting low contrast, re-shoot with `prefers-reduced-motion` forced or past the
   animation, and compare against a non-animated element in the same shot.
+- **A published claude.ai artifact is not the local file.** The host wraps the page in its own
+  document skeleton with base styles, so a `file://` render can show what the live page hides. Seen:
+  absolutely positioned `<img>`s inside zero-width spans drew locally and vanished live; adding
+  `max-width: none; height: auto` brought them back (consistent with a base `img { max-width: 100% }`).
+  When someone says they can't see something your render shows, look at the live page in their
+  browser before changing the design.
 - Runs can exceed two minutes; give the call a long timeout.
 - `--network=none` is deliberate — a page going blank without network is a finding about the page.
 

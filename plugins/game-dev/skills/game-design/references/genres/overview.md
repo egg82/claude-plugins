@@ -1,8 +1,8 @@
 # Genre conventions
 
 What players of each major genre arrive expecting, in their makers' words, so a design uses the genre's native
-mechanics. Idle and incremental games have their own file (`idle.md`). Sources: `../../evidence/genres/overview.jsonl`
-and `../../evidence/genre-fit.jsonl`. **No source measures what breaking a convention costs, in any genre**; every
+mechanics. Idle and incremental games have their own file (`idle.md`). Sources: `../../evidence/genres/overview.jsonl`,
+`../../evidence/genres/cozy-shop.jsonl` and `../../evidence/genre-fit.jsonl`. **No source measures what breaking a convention costs, in any genre**; every
 "breaking it costs" below is a maker's account or inference. Most makers' statements were reached through news
 reports and summaries of GDC talks, not the talks.
 
@@ -73,6 +73,42 @@ data).
 - RimWorld uses named AI storytellers (Cassandra, Phoebe, Randy), reportedly modelled on Left 4 Dead's AI Director
   (snippet, unverified).
 - Factory games: the bottleneck is the puzzle and a solve button removes the game (`../motivation.md`).
+
+## Cozy, shop and counter games
+
+Games where customers come to a fixed counter (Papers, Please, Coffee Talk, VA-11 Hall-A, Strange Horticulture,
+Potionomics) and games built to feel cozy. Most maker rows were read through a fetch tool's summary, so their short
+quotes are unchecked against the page; check the row before quoting one.
+
+- Coziness is "the fantasy of safety, abundance, and softness": no impending loss or threat, and activities are
+  voluntary and opt-in. Its listed negators include danger inside the space, responsibility (mandatory maintenance,
+  needy pets, companions) and extrinsic reward. Safe rituals should be known, never eating an unexpected amount of
+  time. Danger kept outside sharpens the refuge (rain against a window); a broken window ends it. Coziness can be a
+  "pocket" inside a non-cozy game (practitioner, Project Horseshoe 2017; first half read verbatim).
+- Academic work treats coziness as a property many games have, not a fixed genre (research, Krzywinska et al. 2025,
+  abstract). Player evidence is thin: 11 interviewees valued the absence of in-game threats, and one welcomed the
+  slight pressure of mini-challenges (research, Erasmus thesis 2024, self-report).
+- Dark content can sit inside a calm pace. Strange Horticulture's makers had plants with dark properties and "no timers
+  ever" (developer). Spiritfarer set out to treat death in a cozy way, the hard part being balancing drama and
+  lightheartedness (developer). Pope kept Papers, Please's small arcs vague and non-judgemental (developer).
+- Each visitor is a self-contained puzzle, a format Bad Viking credits to Papers, Please and Coffee Talk. Identification
+  works best in a domain whose members share features; a varied domain needs red herrings (developer). Coffee Talk
+  took its brew-by-ingredient model from Papers, Please (developer).
+- The order can be the dialogue choice. VA-11 Hall-A checks day, client and drink, sets flags read later, and treats
+  the drink menu as a choice "where you don't know how many options there are"; a wrong-looking serve can be right for
+  one customer (developer, via a journalist).
+- Story carries these games. VA-11 Hall-A's writer argues game overs and high scores are not required; its only money
+  pressure is rent (developer). Coffee Talk's team names story and vibe as the core and designs by subtraction
+  (developer). Where a shop sits beside a second system, each must feed the other (developer, Moonlighter; opinion,
+  Bycer). Recettear ends the game on a missed weekly debt payment (opinion, outside blogger); Potionomics uses debt as
+  its plot premise (developer), and whether that debt can fail the player was not found.
+- Pope found events scheduled across days fragile: a "complicated network of dependencies" (developer).
+
+Rule (inference): keep the threat outside the shop and the shop itself unbreakable; make a visit a puzzle whose answer
+is also a story choice; if there is time pressure, make it known, plannable and taken on by the player's own choice,
+never a running clock or a lost opportunity.
+
+Unknown: maker statements from Weather Factory and Potion Craft; the Papers, Please postmortem.
 
 ## Across genres
 

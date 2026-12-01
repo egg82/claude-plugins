@@ -46,6 +46,17 @@ deciding who edits the shared docs. Queue layout on a forge: `references/forge-q
   just gets made, with its test. Mechanics are in `fanout-craft`: one task per fresh agent from the
   queue, writers capped at 2-3, each in its own worktree and database. The gates are what make
   parallel writers safe in one repo; without them, keep to one writer.
+- **Keep the pipeline parallel.** An orchestrator's queue drifts into running one item at a time, and each wait looks
+  justified on its own (case: `cases.md`, "An agent queue runs single file"). The moves:
+  - **A wait is a slot to fill.** While an item waits on CI or a merge, dispatch independent work, or stack the next
+    item on the waiting branch (squash stacks: `forge-queue.md`).
+  - **Shared fix, fan out.** When a fix lands that every open branch needs, merge it into all of them and push them
+    together, so their runs overlap; never one branch per CI cycle.
+  - **Find the serializer and remove it.** Committed generated files that every change rewrites (snapshots, readouts,
+    lockfiles, ledgers), "branch must be up to date" checks, and one shared fixture all force landing in turn. Make
+    them report on the PR and refresh on main (a nightly PR), or derive them at build time, so PRs stop conflicting.
+  - **Prove a harness change on the work it guards.** A change to the test harness gets the full run before merge,
+    since a PR's default plan may exercise none of what the harness wraps.
 - **The orchestrator alone edits the shared single-file docs** (the systems inventory, a decisions index, the
   queue, `CLAUDE.md`, `engineering.md`). A writer ends its report with a doc delta, the exact rows and lines to
   change, and the orchestrator applies it at merge, after rebasing. Parallel writers editing those files collided

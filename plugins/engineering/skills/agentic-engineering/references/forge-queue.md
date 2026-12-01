@@ -94,6 +94,11 @@ gh api graphql -f query='mutation($v:ID!){updateProjectV2View(input:{viewId:$v,n
 - **Target a stacked PR at `main`, never at the branch it builds on**, and say in its body which PR merges first. Merging
   with branch deletion deletes that base, and GitHub then closes the child PR, which cannot be reopened (it has to
   be opened again as a new PR). The child's diff shows the parent's commits until the parent merges; a rebase drops them.
+  **After a squash merge of the parent, a plain `git merge origin/main` into the child conflicts on every line both
+  touched** (main holds the parent as one new commit). Check `git diff --quiet <parent's last tip in the child>
+  origin/main`: if main's tree equals a commit the child already holds, `git merge -s ours origin/main` is exact. The
+  tip the forge reports can be a later one the child never saw (the parent took a main merge before landing), so test
+  the commit in the child's history, not the forge's head (case: `cases.md`, "An agent queue runs single file").
 - An item finished outside an MR (a question answered, a decision made) gets a closing comment saying what settled it.
 - Work that lands in another repo is queued there, and the issue here links to it.
 - Cite an issue by number (`#4`), never a position on the board.

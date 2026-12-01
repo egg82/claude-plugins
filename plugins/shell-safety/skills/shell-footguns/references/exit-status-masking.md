@@ -264,3 +264,13 @@ the command string. `fatal: pathspec ... did not match any files`, nothing new i
 succeeds with only what `git rm`/`git mv` staged earlier. Twice that shipped a commit deleting a file while a
 manifest still listed it. Never name a path you just `git rm`'d; stage survivors explicitly, and read
 `git status --short` (must be empty after the commit) every time.
+
+## A backslash written inline in `[[ =~ ]]` is a quote, so `\1` never matches
+
+A rollout waiter tested `[[ "$upd" =~ ^([0-9]+)/\1/\1$ ]]` to mean "updated = ready =
+replicas". Written inline, bash treats `\1` as a quoted literal `1`, so `2/2/2` never matched. Two rollouts that had
+finished cleanly were reported as 25-minute timeouts. Measured: the same pattern held in a variable
+(`re='...'; [[ $s =~ $re ]]`) does match, so glibc's ERE takes backreferences; the inline backslash is the trap.
+
+**Put any pattern with a backslash in a variable, or compare fields explicitly** (`read -r u r t <<<"..."; [[ $u ==
+"$t" && $r == "$t" ]]`). Run a wait loop's condition once against a state you know should pass before arming it.
