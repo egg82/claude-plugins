@@ -36,6 +36,11 @@ any immersion gain from a DDA study that didn't control for expectation as unpro
 Rule: treat "challenge equals skill" as a heuristic. Close contests beat blowouts; the controls must never be the
 difficulty (`feel-and-look.md`).
 
+Rule (inference): a recurring challenge's size ramps slowly and then plateaus at a ceiling set by what stays fun,
+found in playtest. Past the ceiling, vary its structure at the same size instead of growing it. A loose "around N"
+cap creeps one well-argued extra at a time, so when content is generated, plan sizes as data and check what was built
+against the plan.
+
 ## Failure is the product; avoidable failure is the kind players value
 
 - Juul's paradox of failure: we avoid failure, meet it in games, and seek games anyway; the pain accompanies and enables

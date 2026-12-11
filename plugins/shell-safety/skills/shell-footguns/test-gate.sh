@@ -517,6 +517,7 @@ t 2 "bare one-liner"                             'pkill -f poll.sh'
 t 2 "after while (a wait loop that never exits)" 'while pgrep -f "pytest tests/x"; do sleep 30; done'
 t 2 "after if"                                   'if pgrep -f job.sh >/dev/null; then echo up; fi'
 t 2 "after do"                                   'for i in 1 2; do pkill -f job.sh; done'
+t 2 "inside \$( ) in a kill -0 wait loop"        'while kill -0 $(pgrep -f "poll.sh" | head -1) 2>/dev/null; do sleep 30; done'
 echo "pgrep-f-self-match MUST ALLOW:"
 t 0 "keyword-like word mid-sentence"             "echo 'do not use pgrep -f here'"
 echo "ps-grep-wait-self-match MUST BLOCK:"
@@ -581,6 +582,16 @@ t 0 "redirected to a file"                        'talosctl -n 192.0.2.11 apply-
 t 0 "not a dry run"                               'talosctl -n 192.0.2.11 patch mc --patch @p.yaml --mode=no-reboot'
 t 0 "--dry-run=false is a real apply"             'talosctl -n 192.0.2.11 apply-config --file f.yaml --dry-run=false'
 t 0 "upgrade-k8s dry run stays ungated"           'talosctl -n 192.0.2.11 upgrade-k8s --to 1.37.1 --dry-run'
+
+echo "NEW RULE — grep-context-on-credential-file MUST BLOCK:"
+t 2 "the actual leak: -A4 over two talosconfigs" "grep -A4 -E 'endpoints:|nodes:' ~/talos/a/talosconfig ~/talos/b/talosconfig | grep -E 'endpoints|- '"
+t 2 "-B2 on a kubeconfig"                         "grep -B2 server: ~/.kube/kubeconfig"
+t 2 "--context on a talosconfig"                  "grep --context=3 endpoints talosconfig"
+t 2 "-C 5 with a space"                           "grep -C 5 endpoints a/talosconfig"
+echo "grep-context-on-credential-file MUST ALLOW:"
+t 0 "plain grep on talosconfig"                   "grep -c endpoints ~/talos/a/talosconfig"
+t 0 "context grep on an ordinary file"            "grep -A4 sysctls: ~/talos/a/worker.yaml"
+t 0 "yq for the named field"                      "yq '.contexts[].endpoints' ~/talos/a/talosconfig"
 
 echo "NEW RULE — memory-write-via-bash MUST BLOCK:"
 # The shape that actually happened, seven times: path and write_text BOTH inside the heredoc, so

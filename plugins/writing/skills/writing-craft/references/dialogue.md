@@ -16,6 +16,11 @@ voices was found.
 - **Catch speech by rhythm and word choice.** No phonetic dialect or pages of apostrophes; let how people speak
   identify them (practitioner, Leonard). In "Hills Like White Elephants" the only physical detail is a hat coming
   off, and the speech does the rest.
+- **Models have a stock "rural English" kit, and readers spot it.** It's a few tags bolted onto otherwise neutral
+  speech: a trailing ", mind", plus "aye", "lass", "reckon", "proper" and "see" as filler. Readers catch ", mind" as a
+  model tic, even across unrelated projects. Build
+  a regional voice from what the person talks about and how their sentences run. If a tag appears at all, give it to
+  one character as their own, and grep the whole cast for it before shipping.
 - **"If it sounds like writing, I rewrite it"** (practitioner, Leonard). Text-game players flag dialogue polished
   with no human voice in it (practitioner,
   https://sindome.org/bgbb/game-discussion/game-problems/ai-generated-writing-ic-721/).
@@ -51,6 +56,14 @@ on subtext.
   (opinion, reviews, https://store.steampowered.com/app/616110).
 
 ## What is specific to games
+
+**A player reads a line once, without the writer's canon, so terse speech costs them the meaning.** Put back the
+words that clipping cuts: the noun after "one" or "that", the subject and verb a fragment drops, the step a line
+implies. "Bring that one" leaves a player asking *one what?*; "bring the key from the shed" doesn't. An old or regional term
+needs a line nearby that makes its meaning plain, or a plainer word. Keep voice in word choice and rhythm, not in
+missing words: a character can be brisk in full sentences. A clue a decision depends on is said outright, since
+players miss hints (`game-design`, the Three Clue Rule). Check by reading the line cold, in play order, and asking
+what each word refers to (`world-lines.md`, "The canon is not on screen"). It overrides "put the fragments back" above for any line a player must understand.
 
 **The player can arrive in any order.**
 
