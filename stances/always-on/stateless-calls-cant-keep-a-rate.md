@@ -6,11 +6,9 @@ metadata:
 ---
 
 A prompt that runs as a fresh call each time cannot keep a rate. "Do this rarely", "now and then",
-"sometimes" — with no history in context, the model either does the thing whenever it finds a slight
-excuse or never does it. A prompt that asks a game character to "rarely" change its mind fails this way.
-
-**Why:** each call is a new session. The model has no count of how often it did the thing before, so a
-frequency word is just a weak bias, not a rate.
+"sometimes": with no count of how often it did the thing before, the frequency word is a weak bias,
+not a rate, and the model does it at every slight excuse or never. A prompt that asks a game character
+to "rarely" change its mind fails this way.
 
 **How to apply:** when a feature built on repeated LLM calls needs something to happen at a rate,
 decide it in code — a seeded roll, or a count read from stored history — and give the call an explicit

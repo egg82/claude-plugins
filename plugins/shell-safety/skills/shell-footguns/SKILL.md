@@ -13,7 +13,8 @@ section of `references/zsh-and-scripting.md`.
 command string CAN prove is in
 `bash-footgun-gate.sh` (measured: 38 blocks over 16 sessions in a month, on ~13k Bash calls — rare
 enough not to be wallpaper, frequent enough to be doing the work); `script-lint.sh` runs the same rules
-over a `*.sh` file after a Write/Edit, as advice it cannot block; and un-waited detached work is
+over a `*.sh` file after a Write/Edit, as advice it cannot block (a script written any other way — heredoc,
+`cp`, a generator — is unseen, so use this catalog as a checklist); and un-waited detached work is
 caught by `detached-work-gate.sh` at Stop. The resident copies of those two were removed once the hooks
 were measured firing: prose that has already failed to prevent a trap does not get restated, it gets
 executed. This skill is the catalog behind all of it — traps that fire in specific situations, and that
@@ -29,6 +30,13 @@ announce themselves, so the defence is checking the result rather than the exit 
 
 ## Rules that apply on every use
 
+- **Beyond a one-liner, write a `#!/usr/bin/env bash` script to a file and run `bash <file>`.** It worked
+  every time inline did not, and sidesteps most of the catalog by construction.
+- **Keep `pipefail` off in the harness shell** — on, it makes `cmd | grep -q x` fail on SIGPIPE when the match
+  is found. In a script, `set -o pipefail` by habit and avoid `grep -q` on a pipe (`grep -c … >/dev/null`).
+- **`set -e` typed into the Bash tool does nothing**: errexit is ignored there, even in a subshell (measured:
+  `set -e; false; echo x` prints `x`). It works inside `bash <file>` or `bash -c '...'`; in the tool, chain with
+  `&&`. A failed `git worktree add` once let the next `cd` fail and the rest ran in the main clone.
 - **Before believing a zero, make the probe prove it can return non-zero** — a control you know is
   present, ideally one you know is absent. A canary puts one token per line.
 - **Never silence stderr on a command whose output you are about to draw a conclusion from.**
@@ -103,7 +111,12 @@ blocks everything; the must-allow cases are what stop it becoming annoying enoug
 Write the rule from the **literal command string** of the incident, not from its summary, and make
 that exact string a must-block case (the Vault entry in `references/processes-remote-containers.md`
 is the worked example). **A gate's advice string is part of the gate** — the `PIPESTATUS` entry in
-`references/exit-status-masking.md` shows advice text that caused the trap it guarded.
+`references/exit-status-masking.md` shows advice text that caused the trap it guarded: three rules once
+recommended an array that is empty in the shell they guarded.
+
+**Before writing any rule about a trap, ask whether the environment can make it impossible** — that beats both
+prose and a hook. Example: `~/.zshrc` carries `[[ -n "$CLAUDECODE" ]] && unsetopt nomatch`, so agent shells get
+a visible `No such file` instead of a pipeline false zero.
 
 Traps that are real but *not* statically detectable stay in the catalog as prose, filed under the
 matching `references/` file. That is the honest split: the gate catches what a string can prove, and

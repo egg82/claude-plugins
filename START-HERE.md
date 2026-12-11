@@ -108,7 +108,7 @@ their names. If nothing comes out as Take or Adapt, say so plainly and stop ther
 - **Leave**: no signal, or contradicts something they do. One short reason.
 - **Comes with it**: from the cross-reference block. If a hook's message names a skill in another
   plugin, or a stance tells Claude to load a skill, list that dependency and say whether they have
-  it. Taking `search-read-the-failure` without `search-craft` does nothing, for instance.
+  it. Taking `shell-gotchas` without `shell-footguns` loses most of it, for instance.
 
 Stances are opinions. Say plainly that they should delete any they disagree with, and that the
 "Take" rows for stances are suggestions about fit, not a claim that the opinion is right.

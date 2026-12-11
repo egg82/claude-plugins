@@ -11,22 +11,14 @@ because a dozen gate rules existed only to catch zsh semantics). Login shells on
 **zsh**, so **`ssh host '<cmd>'` runs `<cmd>` under zsh** — globs, word-splitting and `nomatch` behave
 the zsh way there. Send remote work as `ssh host 'bash -s' < script.sh` or `ssh host bash -c '…'`.
 
-- **Beyond a one-liner, write a `#!/usr/bin/env bash` script to a file and run `bash <file>`.**
-- **`pipefail` is off, deliberately** — on globally it makes `cmd | grep -q x` fail on SIGPIPE when the
-  match is found. In a script, `set -o pipefail` and avoid `grep -q` on a pipe (`grep -c … >/dev/null`).
-- **Detaching (`nohup`/`setsid`) needs a waiter armed in the same turn** — a `run_in_background` poll
-  or a `Monitor`, as a separate call — or nothing ever wakes you and the result lands in an unread log.
-  The waiter also catches the opposite failure: a detached job dying instantly and exiting 0. So a
-  detached script sets its own `PATH` and preflights its binaries, and "it is running" is not the
-  claim to verify — verify it completed one iteration of real work.
-- **A script file gets the gate's rules only as advice, after the write** — `script-lint.sh`
-  (PostToolUse on `*.sh`/`*.bash`) runs them over the file body; it cannot block. A script written by
-  any other route (heredoc, `cp`, a generator) is unseen. Use `shell-footguns` as a checklist.
-- **`set -e` typed into the Bash tool does nothing**: errexit is ignored there, even in a subshell (measured:
-  `set -e; false; echo x` prints `x`). It works inside `bash <file>` or `bash -c '...'`; in the tool, chain with `&&`.
-  A failed `git worktree add` once let the next `cd` fail and the rest ran in the main clone.
-- Before writing a rule about a trap, ask whether the environment can make it impossible. A gate rule's advice text is
-  read as a command you are about to run: three rules once recommended an array that is empty in the shell they guarded.
+- **Beyond a one-liner, write a `#!/usr/bin/env bash` script to a file and run `bash <file>`** — and in it,
+  `set -o pipefail` (off globally on purpose: it breaks `cmd | grep -q`), and then never `grep -q` on a pipe:
+  use `grep -c … >/dev/null`.
+- **`set -e` typed into the Bash tool does nothing** (errexit is ignored there); chain with `&&`. A failed
+  `git worktree add` once let the next `cd` fail and the rest ran in the main clone.
+- **Detaching (`nohup`/`setsid`) needs a waiter armed in the same turn** (`run_in_background` poll or `Monitor`);
+  then verify the job did one iteration of real work, not that it is "running". `detached-work-gate.sh` nudges at Stop.
 
-Catalog: the `shell-footguns` skill. The silent ones are blocked by `bash-footgun-gate.sh`; new
-foot-guns go in the skill.
+`bash-footgun-gate.sh` blocks the silent traps; `script-lint.sh` advises on `*.sh` files written with Write/Edit
+only. **Load `shell-footguns` when writing a script, when a result looks wrong, or before adding a gate rule** —
+it holds the catalog and the reasons.

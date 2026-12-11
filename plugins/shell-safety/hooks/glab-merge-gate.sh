@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change
+# hook-version: 3   # bump on any behaviour change
 # PreToolUse(Bash): refuse `glab mr merge` while the MR has no pipeline that can gate it.
 #
 # WHY: `glab mr merge` (with --yes or --auto-merge) waits only for a RUNNING pipeline. With the
@@ -47,8 +47,8 @@ while i < len(args):
     elif re.fullmatch(r"!?\d+", a) and iid is None:
         iid = a.lstrip("!")
     elif iid is None and not a.startswith("-") and re.search(r"[$`]", a):
-        print("Blocked by glab-merge-gate: the MR id `%s` is a shell expansion, so the gate cannot look "
-              "it up and would let an unverified merge through. Merge each MR by its literal number." % a,
+        print("Blocked by glab-merge-gate: MR id `%s` is a shell expansion, so the gate cannot look it up. "
+              "Merge by literal number." % a,
               file=sys.stderr)
         sys.exit(2)
     i += 1
@@ -63,23 +63,21 @@ if not isinstance(mr, dict):
     sys.exit(0)
 if mr.get("detailed_merge_status") in ("conflict", "need_rebase") or mr.get("has_conflicts"):
     print(
-        "Blocked by glab-merge-gate: MR !%s has merge conflicts or needs a rebase. glab would print the MR URL anyway and the MR would "
-        "stay open. Rebase it onto the target branch first." % mr.get("iid", iid or "?"),
+        "Blocked by glab-merge-gate: MR !%s has merge conflicts or needs a rebase. Rebase it onto the target branch first." % mr.get("iid", iid or "?"),
         file=sys.stderr,
     )
     sys.exit(2)
+# Why: `glab mr merge` waits only for a RUNNING pipeline, so with none it merges unverified and prints the same URL as a gated merge;
+# a conflicted MR likewise prints the URL and stays open. glab itself refuses a failed pipeline even ungated.
 pipeline = mr.get("head_pipeline") or mr.get("pipeline") or {}
 status = pipeline.get("status")
 if status in ("running", "success"):
     sys.exit(0)
 print(
-    "Blocked by glab-merge-gate: MR !%s has %s. `glab mr merge` waits only for a RUNNING pipeline, "
-    "so it would merge now, unverified, and print the same URL as a gated merge. Wait until the MR "
-    "head_pipeline is running (then merge to set auto-merge) or success. A repo with no CI: prefix "
-    "the command with GLAB_MERGE_UNGATED=1. A FAILED pipeline that cannot pass on an MR by design "
-    "(e.g. a CI-image change only main may push): verify it another way and say how; glab itself "
-    "refuses a failed pipeline even ungated, so the merge is "
-    "`glab api -X PUT projects/:id/merge_requests/<iid>/merge`, after the user agrees."
+    "Blocked by glab-merge-gate: MR !%s has %s. Wait until head_pipeline is running (merge then sets "
+    "auto-merge) or success. No CI in the repo: prefix GLAB_MERGE_UNGATED=1. Failed pipeline that cannot "
+    "pass by design: verify another way, say how, and after the user agrees merge with "
+    "`glab api -X PUT projects/:id/merge_requests/<iid>/merge`."
     % (mr.get("iid", iid or "?"), "no pipeline yet" if not status else "a %s pipeline" % status),
     file=sys.stderr,
 )

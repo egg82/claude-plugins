@@ -498,20 +498,27 @@ def cmd_inventory(live, skipped, args, dry):
     if not (h_div or h_uniq):
         print("    (hooks in parity)")
 
-    print("\n## ~/.claude/rules/  (path-scoped instructions — prose, YOU reconcile)")
-    rroot = ".claude/rules"
-    rfiles = set()
-    for h in live:
-        rfiles |= set(host_listing(h, rroot))
-    r_div, r_per = divergences(live, rroot)
-    r_uniq = subset_files(r_per, live)
-    print(f"  rules: {len(rfiles)} files across the fleet")
-    for rel, present in r_div:
-        print(f"    \u26a0 DIVERGING rule (read+merge yourself): {rel}")
-    for rel in sorted(r_uniq):
-        print(f"    \u26a0 {rel} NOT on every host (absorb into hub before mirroring)")
-    if not (r_div or r_uniq):
-        print("    (rules in parity)")
+    # Prose trees that postdate the tool: rules (path-scoped instructions) and prompts (reusable
+    # prompt files a skill or stance ships; a host can lack prompts/ entirely and nothing says so).
+    # agents: subagent definitions. `spawn-model-gate` steers spawns to `worker`, so a host with the
+    # hook but without agents/worker.md blocks every general-purpose spawn and has nothing to use instead.
+    for name, what in (("rules", "path-scoped instructions"), ("prompts", "reusable prompt files"),
+                       ("agents", "subagent definitions")):
+        print(f"\n## ~/.claude/{name}/  ({what} — prose, YOU reconcile)")
+        rroot = f".claude/{name}"
+        rfiles = set()
+        for h in live:
+            rfiles |= set(host_listing(h, rroot))
+        r_div, r_per = divergences(live, rroot)
+        r_uniq = subset_files(r_per, live)
+        print(f"  {name}: {len(rfiles)} files across the fleet")
+        for rel, present in r_div:
+            print(f"    \u26a0 DIVERGING (read+merge yourself): {rel}")
+        for rel, have in sorted(r_uniq):
+            print(f"    \u26a0 {rel} NOT on every host (absorb into hub before mirroring)"
+                  f" \u2014 only on: {', '.join(short(h) for h in have)}")
+        if not (r_div or r_uniq):
+            print(f"    ({name} in parity)")
 
     # global ~/.claude/memory + user CLAUDE.md (natural language — agent reconciles)
     print("\n## global ~/.claude/memory/ + CLAUDE.md  (natural language — YOU reconcile)")
@@ -726,8 +733,14 @@ def cmd_jsonmerge(live, skipped, args, dry):
         Path(hub_path(".claude/plugins/known_marketplaces.json")).write_text(
             json.dumps(known_mkts, indent=2) + "\n")
 
+    # skillOverrides (per-skill listing visibility) is mirrored from the hub like hooks: a union
+    # could not express a skill switched back to full listing.
+    try:
+        hub_settings = json.loads(Path(hub_path(".claude/settings.json")).read_text())
+    except Exception:
+        hub_settings = {}
     bundle = {"enabledPlugins": enabled, "extraKnownMarketplaces": extra_mkts, "allow": allow,
-              "hooks": hooks}
+              "hooks": hooks, "skillOverrides": hub_settings.get("skillOverrides")}
     for h in live:
         if not is_local(h):
             rsync(hub_path(".claude/plugins/installed_plugins.json"),
@@ -761,6 +774,8 @@ def apply_settings(host, bundle):
         # None means the caller found a host-only hook and refused to mirror; leave hooks alone.
         "hk=b.get('hooks');"
         "s.update({'hooks':hk}) if hk is not None else None;"
+        "so=b.get('skillOverrides');"
+        "s.update({'skillOverrides':so}) if so is not None else None;"
         "sp.write_text(json.dumps(s,indent=2)+chr(10));"
         "lp=base/'settings.local.json';"
         "l=json.loads(lp.read_text()) if lp.exists() else {};"
@@ -812,7 +827,7 @@ def cmd_creds(live, skipped, args, dry):
 # per-host build artifacts and every host has different ones, so leaving them in makes this report
 # permanently noisy — the cry-wolf failure.
 _LISTING = (
-    "cd ~ && { find .claude/skills .claude/hooks .claude/memory .claude/rules -type f 2>/dev/null; "
+    "cd ~ && { find .claude/skills .claude/hooks .claude/memory .claude/rules .claude/prompts .claude/agents -type f 2>/dev/null; "
     "find .claude/projects -path '*/memory/*' -type f 2>/dev/null; "
     "[ -f .claude/CLAUDE.md ] && echo .claude/CLAUDE.md; } "
     "| grep -v __pycache__ "

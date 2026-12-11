@@ -233,11 +233,9 @@ shown = sorted(unexplained)[:8]
 more = len(unexplained) - len(shown)
 lines = "\n".join("  " + p.replace(home, "~") for p in shown)
 sys.stderr.write(
-    "%d memory/skill file(s) changed this session with no Write/Edit in any session's transcript to explain "
-    "it, so no write gate checked them:\n%s%s\n\n"
-    "If you wrote these from Bash: memory/*.md -- re-run `memory-write-gate.sh` against each file, or "
-    "re-apply the change with Edit. skills/ -- that gate exits 0 there, so re-running it proves nothing; "
-    "diff each file against its pre-edit copy and run config-hygiene's `hygiene.py skills` if you have it.\n"
+    "%d memory/skill file(s) changed this session with no Write/Edit to explain them (no write gate ran):\n%s%s\n"
+    "If written from Bash: memory/*.md -- re-run `memory-write-gate.sh` on each, or re-apply with Edit. "
+    "skills/ -- diff against the pre-edit copy and run config-hygiene's `hygiene.py skills` if you have it.\n"
     % (len(unexplained), lines, ("\n  ...and %d more" % more) if more > 0 else "")
 )
 sys.exit(2)

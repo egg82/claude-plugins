@@ -259,6 +259,12 @@ So detaching is two steps, always: launch it detached, **then** arm a harness-tr
 *separate* call from the launch: the `nohup` exec itself should return immediately and must not be the
 thing you background.
 
+**The waiter also catches the opposite failure: a detached job dying instantly and exiting 0.** A watcher
+relaunched outside ssh ran under a non-login shell, could not find `kubectl` in `~/.local/bin`, took its "target
+is gone" branch and exited 0; its log line looked like waiting. So a detached script sets its own `PATH` and
+preflights its binaries, and "it is running" is not the claim to verify — verify it completed one iteration of
+real work.
+
 **A driver script's middle layer survives killing its top and bottom.** `wrapper.sh -> loop.sh -> waiter.sh`: killing the
 wrapper and the waiter leaves the loop running, and it carries on to the next step. A landing driver killed this way merged
 main into the next branch and pushed. Start long drivers with `setsid` and stop them with `kill -- -<pgid>`.
@@ -282,6 +288,23 @@ scratch directory, three times, and left an untracked file there. Give the job i
 This is not gated: `cd x && server &` followed by commands meant for the original directory is legitimate.
 
 ## Secrets and gated file writes
+
+**Printing names, not values — the traps behind the resident `print-names-not-values`** (moved from it):
+
+- **A hash hides only a high-entropy value.** Names, words, hosts and IPs fall to guess-and-check: a "salted hash"
+  list of people's names shipped beside its salt, and an audit recovered most of them with a dictionary. Never ship a low-entropy list in hashed form; keep it out of the tree (a CI secret).
+- **A hash cannot tell you the probe failed.** A redacted `len=20` was the literal string
+  `(Property not found)`. Test the raw value against the API's not-found/null/error shape BEFORE
+  reducing it, and give the probe a control field known to exist and one known not to.
+- **`secret-redact.sh` is a backstop only, and it blinds you too.** It gitleaks-redacts `Bash|Read` output after
+  the command ran; its banner count is not proof the output is clean. Fetch a secret in a separate command from
+  the probe that uses it, or the probe's error lines get redacted. Classify errors into a short fixed vocabulary
+  (`no-reply`, `unknown-user`) before printing: six identical failures is the instrument, not the cause.
+- **Diffing near-duplicate files prints exactly what differs, which in per-site installers or configs is the
+  secret.** Mask every assigned VALUE on both sides (`sed -E "s/(=|: *)['\"]?[^'\" ]+/\1<v>/g"`) or compare
+  per-line hashes. To see a secret-bearing line's SHAPE, use `python3 -I mask-values.py` (beside this skill),
+  never a hand-written length filter: a `{24,}` or `{6,}` filter is a deny-list by shape, and the short groups of a
+  dashed UUID token went on screen that way twice.
 
 **curl writes basic-auth credentials into the URLs it prints.** `[gate:curl-writeout-prints-credentials]`
 With `-u user:pass` (or `--user`, or `user:pass@` in the URL), `-w '%{redirect_url}'`, `%{url_effective}`,

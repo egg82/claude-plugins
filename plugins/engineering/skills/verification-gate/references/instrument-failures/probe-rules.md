@@ -242,3 +242,30 @@ inside — nothing errors, the narrow answer just looks final.
 - **A comparison that errors on both sides "matches."** Report "could not compute", never equal.
 - **A zero from a guessed filename, key or format tests your guess**, which is the ruled-out case
   in [false-zeros.md](false-zeros.md) seen from the sender's side.
+
+### Probe traps that produce a confident, real, WRONG number
+
+Each has shipped into docs here (moved from the resident `verify-dont-anchor`; the resident file names them):
+
+- **A hand-built probe measures the configuration you built, not the one the code runs.** A bare CLI
+  call measured ~3,700 tokens of preamble the real call (`--system-prompt`) never pays. Measure
+  through the subject's own entry point; if you must reconstruct a call, diff it against the real
+  call site argument by argument.
+- **A clock mismatch:** one snapshot compared against N calls made while it aged manufactured a
+  large "drift" that vanished when measured self-consistently. When a probe joins two sources, ask
+  when each was taken; prefer both sides from one response.
+- **A skip is not a pass.** Run the verification in the configuration the gate runs in (CI supplies
+  a DB URL; locally 188 tests skipped and one of them went red). An unexplained skip count is a failure
+  to investigate.
+- **An aggregate skips NULLs** — a MAX bounds only rows that had a value. Count the NULLs; treat them
+  as unmeasured. Reproduce a production failure with the PRODUCTION query, not an approximation.
+- **A probe you launched and never collected** is worse than none. Anything that timed out into the
+  background is an open question: list what is outstanding before asserting anything it bears on.
+- **The tool you settled into becomes the only one, and its refusals read as facts.** Before writing
+  "cannot" or "unavailable", name the wider instrument you still have (the open browser, the admin
+  UI, the shell behind the API) and use it.
+- **Never infer the thing from a proxy.** An export bounds itself, not its source; a name bounds
+  identity, not function; a record of an event is not current state. Failing to reproduce proves
+  nothing unless you matched the setup. "Latest" and "still happening" need the wall clock.
+- **Anything you authored** — a fixture, mock, hand-written expected value — encodes your assumptions,
+  so testing against it confirms them. Derive it from captured real output, or say it is unverified.

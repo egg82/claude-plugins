@@ -351,6 +351,22 @@ t 2 "awk IS the formatter, then a REAL &&"     'make build | awk '"'"'{print $1}
 # were untested until the fix went in — the behaviour was real but unpinned.
 t 2 "sh -c, double-quoted inner pipeline"      'sh -c "make build | tail -3 && echo ok"'
 t 2 "sh -c, single-quoted inner pipeline"      'sh -c '"'"'make build | tail -3 && echo ok'"'"''
+# EXEMPT: a read-only listing trimmed for the screen, then `&&` (half of an audited block sample), and a
+# `|| true` fallback. Each allow has a twin that differs only in what makes it a real trap.
+t 0 "git show trimmed, then push"              'git show --stat HEAD | tail -3 && git push origin br'
+t 0 "git status trimmed, then log"             'git status -sb | head -5 && git log --oneline -3'
+t 0 "git -C log through two formatters"        'git -C ~/wt/x log --oneline | sort | head -3 && ls'
+t 0 "cat trimmed, then ls"                     'cat notes.txt | head -20 && ls'
+t 0 "|| true after a formatter"                'make build | tail -3 || true'
+t 0 "|| : after a formatter, then more"        $'make build | tail -3 || :\necho next'
+t 2 "mutating producer, read-only follower"    'git push 2>&1 | tail -1 && git log --oneline -1'
+t 2 "read-only producer redirected to a file"  'cat x | sed s/a/b/ > y && mv y x'
+t 2 ">> to a file counts as a redirect"        'git show HEAD:f | tail -5 >> y && mv y f'
+t 2 "git diff --exit-code: the status is the point" 'git diff --exit-code | tail -1 && echo clean'
+t 2 "grep stage: its status may be the point"  'git log | grep fix | head -1 && git revert --no-edit HEAD'
+t 2 "tee writes a file"                        'git log | tee log.txt && echo ok'
+t 2 "|| fallback after a read-only listing"    'cat app.cfg | head -60 || find . -name app.cfg'
+t 2 "test run trimmed, then commit"            'pytest -q | tail -1 && git commit -am wip'
 
 echo "git commit, then a git push that runs regardless: [gate:commit-then-push-unguarded]"
 # The incident: `git commit --only <untracked>; …; git push` — the commit failed and the push
@@ -793,6 +809,9 @@ t 0 "bash script.sh"                         'cd ~/wt/x && bash script.sh'
 t 0 "guarded cd || exit 1; git push"         'cd ~/wt/x || exit 1; git push origin br'
 t 0 "git write only mentioned in quotes"     'cd ~/wt/x; echo "then git push later"'
 t 0 "git write BEFORE the cd"                'git push origin br; cd ~/wt/x; ls'
+t 0 "cd; git merge-base is read-only"        'cd ~/wt/x; git merge-base --is-ancestor a b && echo yes'
+t 0 "cd; git merge-tree is read-only"        'cd ~/wt/x; git merge-tree --write-tree a b'
+t 2 "cd; merge-base, then a real merge"      'cd ~/wt/x; git merge-base a b; git merge origin/main'
 
 echo "SYNC — every gate rule is documented and vice versa:"
 sync_out=$(python3 - <<'SYNCPY'

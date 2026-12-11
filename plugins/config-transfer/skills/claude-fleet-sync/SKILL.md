@@ -87,6 +87,9 @@ path** across hosts (the transports are `$HOME`-relative). Preview any command w
   the hub — or under an event/matcher the hub lacks — stops the mirror and is reported rather than
   deleted. **A peer whose hook scripts are newer usually re-registered something too**: carry its
   `hooks` block to the hub before mirroring.
+- **agents/ + `skillOverrides`**: subagent definitions are pushed with the hooks (the spawn gate
+  steers to `worker`, so a host with the gate and no `agents/worker.md` blocks every general-purpose
+  spawn). `skillOverrides` is mirrored from the hub by `jsonmerge`.
 - **ssh `Host` aliases** — union of `Host` blocks; missing ones appended (own blocks
   and global preamble never overwritten).
 - **toolkit dirs** — auto-discovered `~/<dir>` a skill references (a helper/creds dir a
@@ -162,7 +165,7 @@ python3 sync.py push .claude/skills/
 python3 sync.py push .claude/projects/<proj>/memory/    # repeat per project, incl. MEMORY.md
 python3 sync.py push .claude/memory/                    # global cross-project notes
 python3 sync.py push .claude/CLAUDE.md                  # user-level instructions (full mirror; @imports global memory)
-python3 sync.py push .claude/hooks/ .claude/rules/ .claude/gitleaks-extra.toml .local/bin/gitleaks
+python3 sync.py push .claude/hooks/ .claude/rules/ .claude/prompts/ .claude/agents/ .claude/gitleaks-extra.toml .local/bin/gitleaks
 ```
 Hook scripts and their dependencies ride here, not in `jsonmerge` — that only mirrors the
 *registration*. A redaction hook needs its scanner binary and fails **open** without it, so a
@@ -173,7 +176,7 @@ the hook's own `test-*.sh` there, not by `claude -p` staying quiet.
 ### 5. Mechanical unions
 ```bash
 python3 sync.py rsync-tree     # plugin caches/marketplaces, local-marketplaces, toolkit dirs
-python3 sync.py jsonmerge      # plugins + enabledPlugins + extraKnownMarketplaces + allow rules + skill ledgers
+python3 sync.py jsonmerge      # plugins + enabledPlugins + extraKnownMarketplaces + allow rules + skill ledgers + skillOverrides (hub wins)
 python3 sync.py aliases        # union ssh Host blocks
 python3 sync.py creds          # systemd-creds equalize (needs sudo; --dry-run = inventory only)
 ```

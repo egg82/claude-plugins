@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# hook-version: 2   # bump on any behaviour change
 # PostToolUse(Write|Edit|MultiEdit): run bash-footgun-gate's rules over a shell script FILE just written.
 #
 # The gate reads only the Bash command string, so a trap written into a script and run as
@@ -24,8 +25,7 @@ rc=$?
 [ "$rc" -eq 2 ] || exit 0
 
 {
-  printf 'script-lint (advisory, %s is already written): bash-footgun-gate rules match this file.\n' "$path"
-  printf 'Fix the ones that apply to a script; rules about the harness command string may not.\n\n'
+  printf 'script-lint (advisory; %s is written): footgun rules match. Fix those that apply to a script.\n' "$path"
   printf '%s\n' "$out" | grep -E '^  - '
 } >&2
 exit 2

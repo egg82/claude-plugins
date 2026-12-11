@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 1
+# hook-version: 2
 # Stop gate: this session wrote HTML a human will look at, and never looked at it.
 #
 # WHY THIS IS A HOOK AND NOT A MEMORY: it WAS a memory, whose whole content was "render it and look
@@ -97,14 +97,9 @@ except OSError:
 
 uniq = sorted(set(written))
 sys.stderr.write(
-    "This session wrote %d HTML file(s) a human will eventually look at, and nothing in it "
-    "rendered or viewed one:\n\n  %s\n\n"
-    "\"The logic is verified\" is not the same claim as \"I looked at it\", and has already missed "
-    "defects a glance caught. There is no browser on PATH here, which is the assumption that "
-    "normally stops this happening — and it is wrong: `podman` plus a desktop image gives a "
-    "headless Firefox with no install. Load the `headless-render` skill for the command, the "
-    "theme-pref trap, and the cheaper checks that come first. If this HTML genuinely has no human "
-    "reader, say so explicitly. One nudge per session; this will not fire again.\n"
+    "Wrote %d HTML file(s) a human will look at; nothing rendered or viewed one:\n  %s\n"
+    "Load the `headless-render` skill (no browser on PATH is not a stop: podman plus a desktop image gives "
+    "headless Firefox), render it and look at the screenshot. No human reader: say so. Fires once.\n"
     % (len(uniq), "\n  ".join(uniq[:6]))
 )
 sys.exit(2)

@@ -5,9 +5,9 @@ metadata:
   type: feedback
 ---
 
-The user should never have to say "we should capture these lessons". The gap is not noticing — the
-admissions are in the transcripts — it is the step after: the breakage gets fixed, the task moves on,
-and capture loses to the task every time. **Treat "I just hit a trap" as part of the task and route it
+The user should never have to ask for lessons to be captured. The admissions are in the
+transcripts; the gap is the step after: the breakage gets fixed, the task moves on, and capture loses
+to the task every time. **Treat "I just hit a trap" as part of the task and route it
 in the same breath as the fix**, by [[knowledge-routing]]'s table. A trap provable from a command
 string with no legitimate false positive goes in `bash-footgun-gate.sh` (procedure: `shell-footguns`).
 

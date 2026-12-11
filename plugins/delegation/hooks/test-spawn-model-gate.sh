@@ -28,12 +28,22 @@ t 2 "Agent with whitespace-only model"     '{"tool_name":"Agent","tool_input":{"
 t 2 "Agent with no subagent_type either"   '{"tool_name":"Agent","tool_input":{"prompt":"x"}}'
 
 echo "MUST ALLOW — a named model, including the expensive one:"
-t 0 "model: sonnet"                        '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet"}}'
-t 0 "model: haiku"                         '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"haiku"}}'
+t 0 "model: sonnet"                        '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"x","model":"sonnet"}}'
+t 0 "model: haiku"                         '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"x","model":"haiku"}}'
 # opus used to be a plain pass here. It is not any more — see the OPUS RULE block below, which
 # owns both directions of that case. Left as a must-BLOCK so the change is visible in the suite
 # rather than silently absent.
 t 2 "model: opus without a reason now blocks" '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"opus"}}'
+
+echo "RULE 2b — general-purpose loads every preference file; steer to the lean worker type:"
+t 2 "general-purpose with a model"          '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet","subagent_type":"general-purpose"}}'
+t 2 "omitted type defaults to general-purpose" '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet"}}'
+t 2 "claude catch-all type"                 '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet","subagent_type":"claude"}}'
+t 0 "general-purpose with [full-prefs:]"    '{"tool_name":"Agent","tool_input":{"prompt":"[full-prefs: auditing memory] x","model":"sonnet","subagent_type":"general-purpose"}}'
+t 0 "worker with a model"                   '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet","subagent_type":"worker"}}'
+t 0 "plugin-qualified worker with a model"  '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet","subagent_type":"delegation:worker"}}'
+t 0 "Explore is already lean"               '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"haiku","subagent_type":"Explore"}}'
+t 2 "worker still needs a model"            '{"tool_name":"Agent","tool_input":{"prompt":"x","subagent_type":"worker"}}'
 
 echo "MUST ALLOW — the two deliberate exemptions:"
 t 0 "fork cannot name a model"             '{"tool_name":"Agent","tool_input":{"prompt":"x","subagent_type":"fork"}}'
@@ -67,10 +77,10 @@ echo "FABLE RULES — a Fable caller may not build a Fable tree, but anyone else
 printf '%s\n' '{"type":"assistant","message":{"model":"claude-fable-5","content":[]}}' > "$T/fable.jsonl"
 printf '%s\n' '{"type":"assistant","message":{"model":"claude-opus-5","content":[]}}'  > "$T/opus.jsonl"
 t 2 "fable caller naming fable"            "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/fable.jsonl\",\"tool_input\":{\"prompt\":\"x\",\"model\":\"fable\"}}"
-t 0 "opus caller naming fable is a choice" "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/opus.jsonl\",\"tool_input\":{\"prompt\":\"x\",\"model\":\"fable\"}}"
+t 0 "opus caller naming fable is a choice" "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/opus.jsonl\",\"tool_input\":{\"subagent_type\":\"worker\",\"prompt\":\"x\",\"model\":\"fable\"}}"
 t 2 "fable caller omitting model"          "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/fable.jsonl\",\"tool_input\":{\"prompt\":\"x\",\"subagent_type\":\"general-purpose\"}}"
-t 0 "fable caller, non-fable model named"  "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/fable.jsonl\",\"tool_input\":{\"prompt\":\"x\",\"model\":\"sonnet\"}}"
-t 0 "fable named, caller undeterminable"   '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"fable"}}'
+t 0 "fable caller, non-fable model named"  "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/fable.jsonl\",\"tool_input\":{\"subagent_type\":\"worker\",\"prompt\":\"x\",\"model\":\"sonnet\"}}"
+t 0 "fable named, caller undeterminable"   '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"x","model":"fable"}}'
 t 0 "fable caller, fork exemption holds"   "{\"tool_name\":\"Agent\",\"transcript_path\":\"$T/fable.jsonl\",\"tool_input\":{\"prompt\":\"x\",\"subagent_type\":\"fork\"}}"
 
 echo "FABLE RULES — the sidecar branch (a SUBAGENT calling, not the root):"
@@ -86,19 +96,19 @@ else
   printf '{"model":"claude-fable-5","description":"fixture"}\n' > "$SC/agent-zzgatetestfable.meta.json"
   printf '{"model":"claude-opus-5","description":"fixture"}\n'  > "$SC/agent-zzgatetestopus.meta.json"
   t 2 "subagent caller on fable naming fable" '{"tool_name":"Agent","agent_id":"zzgatetestfable","tool_input":{"prompt":"x","model":"fable"}}'
-  t 0 "subagent caller on opus naming fable"  '{"tool_name":"Agent","agent_id":"zzgatetestopus","tool_input":{"prompt":"x","model":"fable"}}'
-  t 0 "unknown agent_id fails open"           '{"tool_name":"Agent","agent_id":"zznosuchagentid","tool_input":{"prompt":"x","model":"fable"}}'
+  t 0 "subagent caller on opus naming fable"  '{"tool_name":"Agent","agent_id":"zzgatetestopus","tool_input":{"subagent_type":"worker","prompt":"x","model":"fable"}}'
+  t 0 "unknown agent_id fails open"           '{"tool_name":"Agent","agent_id":"zznosuchagentid","tool_input":{"subagent_type":"worker","prompt":"x","model":"fable"}}'
   rm -rf "$FAKEHOME/.claude/projects/zz-gatetest"
 fi
 
 echo "OPUS RULE — opus for a subagent needs a stated reason, not just a named model:"
 t 2 "opus with no justification"            '{"tool_name":"Agent","tool_input":{"prompt":"read two files and summarise","model":"opus"}}'
 t 2 "opus, reason-shaped but not the token" '{"tool_name":"Agent","tool_input":{"prompt":"this really needs opus because it is hard","model":"opus"}}'
-t 0 "opus WITH the justification token"     '{"tool_name":"Agent","tool_input":{"prompt":"[opus: cross-source aggregation over every session] go","model":"opus"}}'
-t 0 "token is case-insensitive"             '{"tool_name":"Agent","tool_input":{"prompt":"[OPUS: adversarial review] go","model":"opus"}}'
-t 0 "sonnet needs no justification"         '{"tool_name":"Agent","tool_input":{"prompt":"read two files","model":"sonnet"}}'
-t 0 "haiku needs no justification"          '{"tool_name":"Agent","tool_input":{"prompt":"read two files","model":"haiku"}}'
-t 0 "the word opus in a sonnet prompt"      '{"tool_name":"Agent","tool_input":{"prompt":"compare opus and sonnet outputs","model":"sonnet"}}'
+t 0 "opus WITH the justification token"     '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"[opus: cross-source aggregation over every session] go","model":"opus"}}'
+t 0 "token is case-insensitive"             '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"[OPUS: adversarial review] go","model":"opus"}}'
+t 0 "sonnet needs no justification"         '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"read two files","model":"sonnet"}}'
+t 0 "haiku needs no justification"          '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"read two files","model":"haiku"}}'
+t 0 "the word opus in a sonnet prompt"      '{"tool_name":"Agent","tool_input":{"subagent_type":"worker","prompt":"compare opus and sonnet outputs","model":"sonnet"}}'
 
 printf '\npass=%s fail=%s\n' "$pass" "$fail"
 [ "$fail" -eq 0 ] || exit 1

@@ -69,15 +69,12 @@ except Exception:
 if depth < max_depth:
     sys.exit(0)
 
+# Why: the root sees total spend and sibling count; a subagent cannot, so the limit is not left to its judgement.
 desc = (d.get("tool_input") or {}).get("description") or "(no description)"
 sys.stderr.write(
-    "Blocked by agent-depth-gate: you are a depth-%d subagent, and the spawn limit is %d.\n\n"
-    "  attempted: %s\n\n"
-    "Do this work yourself and report. If you have found breadth that genuinely warrants its own\n"
-    "agents — one per DISTINCT source, not the same question re-asked — return the work-list to your\n"
-    "caller instead, naming each item. The root can see total spend and sibling count; you cannot,\n"
-    "which is why this limit exists rather than being left to judgement.\n\n"
-    "Raise it deliberately for a run with CLAUDE_MAX_SPAWN_DEPTH if the breadth is real.\n"
+    "Blocked by agent-depth-gate: depth-%d subagent, spawn limit %d. attempted: %s\n"
+    "Do the work yourself and report, or return a work-list (one item per DISTINCT source) to your caller. "
+    "Raise the limit with CLAUDE_MAX_SPAWN_DEPTH only if the breadth is real.\n"
     % (depth, max_depth, desc)
 )
 sys.exit(2)

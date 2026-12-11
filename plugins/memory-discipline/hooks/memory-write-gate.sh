@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change; config-care's session hook reports skew
+# hook-version: 3   # bump on any behaviour change; config-care's session hook reports skew
 # PreToolUse gate for memory files — blocks the write BEFORE the file exists.
 #
 # WHY: path-scoped rules load on Read, not Write (anthropics/claude-code#23478, closed
@@ -15,6 +15,7 @@
 #   - `memory-bash-write-backstop.sh` (Stop) catches what no string can prove -- a path built from a
 #     variable, a script written elsewhere and executed -- by comparing mtimes against the Write/Edit
 #     calls the transcript records.
+# Read those two before adding a third: the gap each one covers is documented in its own header.
 #
 # A BROAD path-based Bash gate is deliberately not attempted: it would fire on legitimate bulk
 # operations -- transfer-bundle `cp`, a cross-project `mv`, appends to MEMORY.md (already exempt) --
@@ -59,8 +60,7 @@ shape=$(printf '%s' "$parsed" | sed -n '7p')
 # FAIL CLOSED on an unreadable payload. Without this, a missing python3 or malformed JSON yielded an
 # empty path, fell through the path cases, and allowed the write with no message at all.
 if [ -z "$status" ] || [ "$status" = PARSE_FAIL ]; then
-  echo "BLOCKED — the memory write gate could not read its input (empty, no python3, or unparseable" >&2
-  echo "payload). Refusing rather than allowing an unchecked write. Fix the hook, don't bypass it." >&2
+  echo "BLOCKED — memory write gate could not read its input (empty, no python3 or bad JSON). Fix the hook, don't bypass it." >&2
   exit 2
 fi
 
@@ -77,8 +77,7 @@ esac
 case "$tool" in
   Write|Edit|MultiEdit|NotebookEdit)
     if [ -z "$path" ]; then
-      echo "BLOCKED — $tool payload carried no recognisable file path. The gate could not tell what" >&2
-      echo "is being written, so it is refusing. If the payload shape changed, fix the hook." >&2
+      echo "BLOCKED — $tool payload had no recognisable file path. If the payload shape changed, fix the hook." >&2
       exit 2
     fi ;;
 esac
@@ -93,10 +92,8 @@ warn_mislabel() {
   # a figure inside `backticks` is being DISCUSSED, not asserted — same reason hygiene.py strips it
   hits=$(printf '%s' "$2" | sed 's/`[^`]*`//g' | grep -oE '\b[0-9]+\.[0-9]+\.[0-9]+\b|/(etc|var|opt|usr)/[a-z]|\b[a-z0-9-]+\.(corp|local|internal|lan)\b|\b(systemctl|kubectl|rpm -q|dnf) ' | wc -l)
   [ "$hits" -ge 2 ] || return 0
-  echo "note: this is typed as a preference but reads like a claim about a system ($hits signals:" >&2
-  echo "version strings, absolute paths, hostnames, or commands). A preference has no falsifier; if this" >&2
-  echo "actually describes a live system, retype it project/reference and give it a check:, or move it to" >&2
-  echo "the thing it describes. Not blocking — the type is yours to declare." >&2
+  echo "note: typed as a preference but reads like a claim about a system ($hits signals). If it describes a live" >&2
+  echo "system, retype it project/reference with a check:, or move it beside its subject. Not blocking." >&2
   return 0
 }
 
@@ -114,9 +111,8 @@ case "$path" in */MEMORY.md) exit 0 ;; esac
 # no content, new_string or edits[] that this gate understands, refuse instead of consulting the
 # pre-write file on disk — that fallback would approve the change on the strength of the OLD content.
 if [ "$shape" = unknown ]; then
-  echo "BLOCKED — a write to a memory file arrived in a payload shape this gate cannot read (no" >&2
-  echo "content, new_string or edits[]). It cannot tell whether the result keeps a check:, so it is" >&2
-  echo "refusing rather than trusting the pre-write file. If the tool is legitimate, teach the hook." >&2
+  echo "BLOCKED — memory write in a payload shape this gate cannot read (no content, new_string or edits[])." >&2
+  echo "If the tool is legitimate, teach the hook." >&2
   exit 2
 fi
 
@@ -125,12 +121,8 @@ fi
 if printf '%s' "$oldstr" | grep -qE '(^|\\n)[[:space:]]*check:' \
    && ! printf '%s' "$content" | grep -qE '(^|\\n)[[:space:]]*check:'; then
   cat >&2 <<'MSG'
-BLOCKED — this edit removes the `check:` probe from a memory.
-
-The probe is what makes the memory falsifiable. If the fact is no longer checkable, the memory does
-not belong here: move it beside its subject, or if it is genuinely unprobeable say so explicitly with
-  check: "n/a — <reason>"
-which records a deliberate decision instead of an absence.
+BLOCKED — this edit removes the `check:` probe from a memory. Keep it, or if the fact is unprobeable
+write check: "n/a — <reason>"; if it is not checkable at all, move it beside its subject.
 MSG
   exit 2
 fi
@@ -149,13 +141,8 @@ fi
 if [ "$probe" != 0 ] || [ "$pref" != 0 ]; then warn_mislabel "$fmatter" "$content"; exit 0; fi
 
 cat >&2 <<MSG
-BLOCKED — $(basename "$path") has no 'check:' probe and is not type user|feedback.
-
-A memory describing a system must carry a command that would prove it wrong:
-  check: "<cheap read-only command>"
-
-If you cannot write one, it is NOT a memory. It belongs with its subject — a doc beside the
-code, a companion file beside the skill, or a keyed log beside the runs. Put it there instead.
-Genuinely unfalsifiable but about a system? Say so: check: "n/a — <reason>".
+BLOCKED — $(basename "$path") has no 'check:' probe and is not type user|feedback. Add
+check: "<cheap read-only command>" (or check: "n/a — <reason>"); if you cannot, it is not a memory:
+put it beside its subject (doc, skill companion file, keyed log).
 MSG
 exit 2
