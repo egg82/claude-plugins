@@ -34,6 +34,7 @@ of you.
 - "Shipped" names a link in merge → build → pin → run → publish; a green pipeline says nothing about the branch's base.
 - "Verified" needs a sha; hash what is consumed, not what is stored; retry once before diagnosing.
 - A probe launched and never collected is worse than none; before writing "cannot", name the wider instrument.
+- "Probe traps that produce a confident, real, WRONG number": the eight shipped traps the resident file only names (reconstructed call, clock mismatch, skip-as-pass, NULL-skipping aggregate, uncollected probe, settled-in tool, proxy, self-authored fixture), with their incidents.
 - The rules kept here rather than resident: a mechanism is not evidence, repeated measurement destroys the state, some checks expire, a new capability strands "impossible", an error on both sides "matches", a guessed key tests the guess.
 
 **[False zeros](instrument-failures/false-zeros.md)** — probes whose silence described the instrument:

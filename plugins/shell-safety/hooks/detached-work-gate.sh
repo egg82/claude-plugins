@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 4   # bump on any behaviour change
+# hook-version: 5   # bump on any behaviour change
 # Stop: if this session detached work and never armed a waiter, say so before it ends.
 #
 # WHY THIS EXISTS: `nohup`/`setsid` returns instantly, so unless the HARNESS is tracking something —
@@ -167,14 +167,10 @@ if waited or not detached:
 
 stamp.write_text("fired\n")
 sys.stderr.write(
-    "This session detached %d command(s) with nohup/setsid but never armed a waiter — no "
-    "Monitor, and no Bash call with run_in_background. Nothing will wake you when they finish.\n\n"
-    "  …%s…\n\n"
-    "Before finishing: confirm the work actually completed (read its log / check the output file), "
-    "or arm a waiter now — `run_in_background` on a polling loop, or a `Monitor`. The waiter is a "
-    "SEPARATE call from the launch; the nohup exec itself returns instantly and must not be the "
-    "thing you background. If it was fire-and-forget and you do not care, say so explicitly. "
-    "One nudge per session; this will not fire again.\n"
+    "Detached %d command(s) with nohup/setsid but armed no waiter (no Monitor, no run_in_background Bash); "
+    "nothing will wake you when they finish.\n  …%s…\n"
+    "Before finishing: check the work completed (log / output file), or arm a waiter now (`run_in_background` "
+    "on a polling loop, or `Monitor`) as a SEPARATE call from the launch. Fire-and-forget: say so. Fires once.\n"
     % (len(detached), detached[-1][:200].replace("\n", " ").strip())
 )
 sys.exit(2)

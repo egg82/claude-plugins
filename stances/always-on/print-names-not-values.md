@@ -12,25 +12,18 @@ Secrets in more than one namespace, restarts and a monitoring rule — count tha
 
 - **Allow-list, never deny-list.** A guard of `'pass' in f or 'user' in f` missed `client_secret`;
   the set of words meaning "secret" is open. Print fields you decided are safe; reduce the rest.
-- Hashes answer the real questions (set? changed? same in two places?) — comparing a credential
-  across two namespaces by hash beat seeing it.
-- **A hash hides only a high-entropy value.** Names, words, hosts and IPs fall to guess-and-check: a "salted hash"
-  list of people's names shipped beside its salt, and an audit recovered most of them with a dictionary.
-  Never ship a low-entropy list in hashed form; keep it out of the tree (a CI secret).
-- **A hash cannot tell you the probe failed.** A redacted `len=20` was the literal string
-  `(Property not found)`. Test the raw value against the API's not-found/null/error shape BEFORE
-  reducing it, and give the probe a control field known to exist and one known not to.
+  Hashes answer the real questions (set? changed? same in two places?) better than seeing the value.
+- **A hash hides only high-entropy values** (a hashed list of people's names fell to a dictionary): never ship
+  names, hosts or IPs in hashed form; keep them out of the tree (a CI secret). A hash also **cannot tell you the
+  probe failed** (`len=20` was `(Property not found)`): test the raw value against the not-found shape first.
 - **A `ps` listing is a credential surface** — `podman exec` / `distrobox enter` put the whole
   environment in argv. It has leaked a key here twice.
-- **Backstop only:** the secret-guard plugin's secret-redact hook gitleaks-redacts `Bash|Read` output after the
-  command ran; its banner count is not proof the output is clean. **It blinds you too:** fetch a secret in a
-  separate command from the probe that uses it, or the probe's error lines get redacted. Classify errors into a short fixed
-  vocabulary (`no-reply`, `unknown-user`) before printing: six identical failures is the instrument, not the cause.
-- **Diffing near-duplicate files prints exactly what differs, which in near-duplicate configs or env files is the secret.**
-  Mask every assigned VALUE on both sides (`sed -E "s/(=|: *)['\"]?[^'\" ]+/\1<v>/g"`) or compare per-line hashes. To see
-  a secret-bearing line's SHAPE, use the shell-footguns skill's `mask-values.py` (run as `python3 -I`), never a hand-written
-  length filter: a `{24,}` or `{6,}` filter is a deny-list by shape, and the short groups of a dashed UUID token went on
-  screen that way twice.
+- **Diffing near-duplicate configs prints exactly the secret**: mask values on both sides, never a length filter.
+- The secret-guard plugin's secret-redact hook is a backstop, not proof of clean output, and it redacts your own
+  probe's errors too: fetch a secret in a separate command from the probe that uses it.
+
+Those traps in full (mask command, error vocabulary, `mask-values.py`): `shell-footguns`'s
+`references/processes-remote-containers.md` § Secrets.
 
 **If a value does escape, say so first, before anything else in the message** — rotation is cheap and
 only starts once someone knows. Rotate by adding the new credential, verifying it, then deleting the old.

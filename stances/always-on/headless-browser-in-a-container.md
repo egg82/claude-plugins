@@ -5,14 +5,12 @@ metadata:
   type: feedback
 ---
 
-**When work produces HTML a human will look at, render it and look at it before calling it done** —
-"the logic is verified" has missed defects a glance caught. "No browser on this host" is not a
-stopping point: absence from `PATH` bounds what is installed, not what is reachable.
+Render HTML a human will see and look at it before calling it done; no browser on `PATH` is not a stop
+(podman gives one). The frontend plugin's `html-render-gate.sh` enforces this at Stop; method in the
+`headless-render` skill.
 
 **Before any visual claim from an automated live browser, assert `document.visibilityState ===
 "visible"`.** A backgrounded tab stops `requestAnimationFrame`, so canvas/WebGL/maps/charts silently
 stop drawing while screenshots still return — this produced a published false defect report once.
 Prefer a container render for anything about rendering; keep the live browser for interaction,
 console and network.
-
-**Load the `headless-render` skill for the method.**

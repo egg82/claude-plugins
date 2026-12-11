@@ -22,6 +22,9 @@ fix the ceiling, then clean the history, then rebase) grows into the deep shape,
 large, long work on one subagent usually uses more tokens than splitting it up). Split at the brief: one bounded item
 per agent, and a follow-up that doesn't need the agent's accumulated context goes to a fresh agent with a
 short handoff (branch, sha, what's left). Resume only for a quick fix inside what it just built.
+Enforced by the delegation plugin's `subagent-context-gate` hook: a `SendMessage` to a subagent past 120k needs a
+leading `[same-task]`, and a subagent is told to hand back at 200k and refused all but `SubagentHandback` at 250k; a
+spawn prompt line `context-budget: <N>k` raises the budget for one agent that must stay one session (a playtester).
 
 **More often they get there on a single brief** — nearly every very long agent measured was never
 resumed. Their briefs were already "steps", but each step was still open-ended ("tune
@@ -130,6 +133,14 @@ without deleting the entry. Measured in one afternoon: two agents in a row were 
 that had shipped days earlier, and each spent its whole run proving so. One grep or one API call
 answers "is this still true?" — run it before writing the brief, not inside it.
 
+**Spawn `subagent_type: "worker"`** (the delegation plugin's `worker` agent, `"delegation:worker"` when installed
+from the plugin; its `spawn-model-gate` hook steers general-purpose to it). It starts without the user's preference
+files, which saves ~22k tokens per agent on every turn, and its definition already carries the leaf, refusal,
+waiting, shared-checkout, secrets and report-filename rules below. So a worker brief needs only the task-specific
+lines: scratch dir, siblings, findings path, budget, skills to load, writer specifics. It also skips the project's
+CLAUDE.md, so it reads that itself before editing a repo. Anything a child needs from the user's preferences beyond
+its definition must be written into the brief.
+
 **Every brief also carries these lines** — each one exists because a child without it failed; the
 detail and the incident are in the `references/` file named:
 
@@ -140,7 +151,7 @@ detail and the incident are in the `references/` file named:
   do not cross into a subagent (`brief-hazards.md`).
 - **Waiting:** no `run_in_background`, no `Monitor`, no foreground `sleep`; blocking calls in small
   batches, and `timeout: 600000` with calls split under 10 minutes for suites and builds — or the child
-  returns "waiting for…" and nothing else (`brief-hazards.md`). A hook can refuse `Monitor` in a subagent. A background shell is allowed (a run past ten minutes is backgrounded anyway, and its completion resumes the child), so the brief says: on a backgrounded run, end the turn, never poll.
+  returns "waiting for…" and nothing else (`brief-hazards.md`). `Monitor` is refused in a subagent by the delegation plugin's `subagent-wait-gate` hook. A background shell is allowed (a run past ten minutes is backgrounded anyway, and its completion resumes the child), so the brief says: on a backgrounded run, end the turn, never poll.
 - **Its own namespace:** a scratch subdirectory per agent, not just a unique final output path
   (`brief-readers.md`).
 - **Siblings:** say that siblings are running and name what each owns; a child cannot see them.

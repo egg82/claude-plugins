@@ -92,8 +92,10 @@ Subagent fan-outs that stay affordable: briefs, a model named per agent, depth l
 - `model-golf` (skill) — compare models, prompts or effort levels on your own tasks with honest grading and cost. Needs: `claude -p` runs and some budget. Signals: you are deciding which model subagents should use.
 - `agent-depth-gate` (hook, PreToolUse Agent; **blocks the call**) — stops a subagent tree recursing past a chosen depth (default: depth-2 agents may not spawn). Needs: nothing. Signals: subagents in your transcripts spawn their own subagents.
 - `shared-checkout-backstop` (hook, Stop; **holds the end of a turn once per session**) — reports a repo you do not own left on a non-default branch. Needs: git. Signals: you run several Claude sessions, or edit in the same clone Claude works in.
-- `spawn-model-gate` (hook, PreToolUse Agent; **blocks the call**) — refuses a spawn that names no model, an `opus` spawn whose prompt carries no `[opus: <reason>]`, and a Fable-model tree. Needs: nothing. Signals: you fan out and your subagents inherit the expensive default. Adapt: the Fable rule is the author's cost policy.
+- `spawn-model-gate` (hook, PreToolUse Agent; **blocks the call**) — refuses a general-purpose spawn (steering it to `worker`) unless the prompt carries `[full-prefs: <why>]`, a spawn that names no model, an `opus` spawn whose prompt carries no `[opus: <reason>]`, and a Fable-model tree. Needs: nothing. Signals: you fan out and your subagents inherit the expensive default. Adapt: the Fable rule is the author's cost policy.
 - `subagent-wait-gate` (hook, PreToolUse Bash|Monitor; **blocks the call in a subagent only**) — refuses a subagent arming a `Monitor` or waiting out CI (`gh run watch`, `gh pr checks --watch`, `glab ci status --live`, `glab ci trace`, `glab ci view`); the main session is untouched. Needs: nothing. Signals: subagents in your transcripts poll with Monitor or sit in `gh run watch` while their PR's CI runs.
+- `subagent-context-gate` (hook, PreToolUse on every tool; **blocks the call**) — two cost gates on long subagents: a `SendMessage` handing new work to a subagent already past 120k tokens of context is refused unless it starts with `[same-task]`, and a subagent at 200k is told once to wrap up, then at 250k refused everything but `SubagentHandback`. A spawn prompt line `context-budget: <N>k` raises the budget for one agent. Thresholds via `CLAUDE_SUBAGENT_BUDGET` / `CLAUDE_SUBAGENT_RESUME_AT`. Fails open if it cannot find the transcript. Needs: nothing. Signals: long-lived subagents in your transcripts, or agents resumed with follow-up after follow-up.
+- `worker` (agent, `delegation:worker`) — a lean general-purpose subagent with `omitClaudeMd: true`: it skips your CLAUDE.md and imported preference files (often ~20k tokens per turn) and carries the child-relevant rules in its own prompt. `spawn-model-gate` steers general-purpose spawns to it; put `[full-prefs: <why>]` in a prompt to keep general-purpose. Needs: Claude Code with `omitClaudeMd` support. Signals: a large CLAUDE.md or many imported memory files, and frequent subagent spawns. Adapt: read its rules and edit them to match your own preferences.
 - `subagent-digest` (hook, SubagentStop; advisory, never blocks) — appends each finished subagent's final message to a durable log so completed-but-uncollected work is findable. Needs: nothing; costs no tokens. Signals: you have lost track of what a subagent concluded after the parent died or compacted.
 
 ### config-care
@@ -181,7 +183,6 @@ change the quoted details to yours.
 - `assert-scripted-edits` — use Write/Edit rather than Bash for file changes; assert anchors in scripted edits. Needs: nothing. Adapt: overrides auto mode's "prefer Bash for file changes"; delete if you want that. Signals: edits that silently no-op'd or deleted lines.
 - `preserve-before-destroying` — make irreversible steps reversible first; `mv` not `rm`; separate the check from the act. Needs: nothing. Signals: you run destructive commands against live systems.
 - `config-writes-replace` — many config APIs replace rather than merge; read, change one field, write back, re-read and count. Needs: nothing. Signals: you use vault, kubectl apply, az, Graph or similar from Claude.
-- `search-read-the-failure` — load `search-craft` before non-trivial searches; good results without the answer mean the question is malformed. Needs: the `search-craft` skill (research plugin). Signals: WebSearch in your transcripts.
 - `dont-bury-asks-or-answers` — give each ask its own visual anchor and close on the ask. Needs: nothing. Adapt: it records one person's reading pattern; rewrite for yours. Signals: you miss questions Claude buried in prose.
 - `finish-it-dont-hand-back-a-plan` — do not end a turn with "next I'll do X" when X could be done now. Needs: nothing. Signals: you have returned to a session that stopped at a plan.
 - `assume-the-checkout-is-shared` — commit with `--only`, never checkout or stash in a clone you do not own, use worktrees. Needs: git. Signals: several Claude sessions, or you and Claude, in one clone.
@@ -235,13 +236,13 @@ rather than a dependency.
 | `cc-tool-vet` | `skill:always-on-prune`, `skill:repo-vet`, `stance:ground-claims-with-a-cold-agent` | - |
 | `claude-config-export` | `skill:claude-config-import`, `skill:claude-fleet-sync` | - |
 | `claude-config-import` | `skill:claude-config-export`, `skill:claude-fleet-sync`, `skill:config-hygiene` | `memory-bash-write-backstop`, `memory-write-gate` |
-| `claude-fleet-sync` | `skill:cc-tool-vet`, `skill:claude-config-export` | - |
+| `claude-fleet-sync` | `skill:cc-tool-vet`, `skill:claude-config-export` | `spawn-model-gate` |
 | `cluster-cert-renew` | `skill:k8s-triage` | - |
 | `cnpg-postgres-ops` | `skill:k8s-resource-sizing`, `skill:k8s-storage-ops`, `skill:k8s-triage` | - |
 | `config-hygiene` | `hook:hygiene-sessionstart`, `hook:memory-bash-write-backstop`, `skill:always-on-prune`, `skill:skill-golf`, `skill:verification-gate`, `stance:knowledge-routing` | `bash-footgun-gate`, `hygiene-sessionstart` |
 | `confluence-kb-docs` | `skill:doc-cold-read`, `skill:repo-readme`, `skill:writing-craft` | - |
 | `doc-cold-read` | `skill:cc-tool-vet`, `skill:confluence-kb-docs`, `skill:repo-readme`, `skill:writing-craft`, `stance:distill-dont-dump` | - |
-| `fanout-craft` | `hook:spawn-model-gate`, `hook:subagent-wait-gate`, `skill:agentic-engineering`, `skill:always-on-prune`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:repo-orient`, `skill:repo-vet`, `skill:shell-footguns`, `stance:share-the-host`, `stance:skill-fanout-is-authorized` | `agent-depth-gate`, `bash-footgun-gate`, `spawn-model-gate`, `subagent-digest`, `subagent-wait-gate` |
+| `fanout-craft` | `hook:spawn-model-gate`, `hook:subagent-context-gate`, `hook:subagent-wait-gate`, `skill:agentic-engineering`, `skill:always-on-prune`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:repo-orient`, `skill:repo-vet`, `skill:shell-footguns`, `stance:share-the-host`, `stance:skill-fanout-is-authorized` | `agent-depth-gate`, `bash-footgun-gate`, `spawn-model-gate`, `subagent-context-gate`, `subagent-digest`, `subagent-wait-gate` |
 | `flux-gitops` | `skill:cnpg-postgres-ops`, `skill:k8s-secrets`, `skill:k8s-triage`, `skill:talos-ops` | - |
 | `game-design` | `skill:writing-craft` | - |
 | `grafana-dashboards` | `skill:bug-hunt` | - |
@@ -260,13 +261,13 @@ rather than a dependency.
 | `repo-orient` | `skill:cc-tool-vet`, `skill:repo-vet` | - |
 | `repo-readme` | `skill:doc-cold-read`, `skill:fanout-craft` | - |
 | `repo-vet` | `skill:bug-hunt`, `skill:cc-tool-vet`, `skill:config-hygiene`, `skill:headless-render`, `skill:repo-orient`, `skill:selfhosted-options`, `skill:shell-footguns`, `stance:ground-claims-with-a-cold-agent` | - |
-| `search-craft` | `hook:search-craft-gate`, `skill:fanout-craft`, `skill:repo-vet`, `skill:selfhosted-options`, `skill:skill-golf`, `stance:search-read-the-failure` | `search-craft-gate` |
+| `search-craft` | `hook:search-craft-gate`, `skill:fanout-craft`, `skill:repo-vet`, `skill:selfhosted-options`, `skill:skill-golf` | `search-craft-gate` |
 | `selfhosted-options` | - | - |
 | `shell-footguns` | `hook:bash-footgun-gate`, `skill:always-on-prune`, `skill:config-hygiene`, `skill:hunt-sweep`, `skill:search-craft`, `skill:verification-gate`, `stance:print-names-not-values`, `stance:route-lessons-yourself`, `stance:shell-gotchas`, `stance:verify-dont-anchor` | `bash-footgun-gate`, `detached-work-gate`, `glab-merge-gate`, `memory-write-gate`, `script-lint`, `secret-redact` |
 | `skill-golf` | `skill:always-on-prune`, `skill:cc-tool-vet`, `skill:config-hygiene` | - |
 | `talos-ops` | `skill:cluster-cert-renew`, `skill:k8s-resource-sizing`, `skill:k8s-triage` | - |
 | `ui-craft` | `skill:bug-hunt`, `skill:game-design`, `skill:grafana-dashboards`, `skill:hunt-sweep`, `skill:writing-craft` | - |
-| `verification-gate` | `skill:agentic-engineering`, `skill:api-contract-first`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:search-craft`, `skill:shell-footguns`, `stance:assert-scripted-edits`, `stance:no-fabricated-certainty`, `stance:verify-dont-anchor` | - |
+| `verification-gate` | `skill:agentic-engineering`, `skill:api-contract-first`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:search-craft`, `skill:shell-footguns`, `stance:assert-scripted-edits`, `stance:config-writes-replace`, `stance:no-fabricated-certainty`, `stance:verify-dont-anchor` | - |
 | `writing-craft` | `skill:always-on-prune`, `skill:bug-hunt`, `skill:confluence-kb-docs`, `skill:doc-cold-read`, `skill:game-design`, `skill:pr-description`, `skill:promo-video`, `skill:repo-readme`, `skill:ui-craft`, `stance:distill-dont-dump` | - |
 
 #### Hooks
@@ -275,22 +276,23 @@ rather than a dependency.
 |---|---|
 | `agent-depth-gate` | `skill:fanout-craft`, `stance:skill-fanout-is-authorized` |
 | `bash-footgun-gate` | `hook:memory-bash-write-backstop`, `hook:memory-write-gate`, `hook:script-lint`, `hook:secret-redact`, `hook:shared-checkout-backstop`, `skill:config-hygiene`, `skill:fanout-craft`, `skill:model-golf`, `skill:shell-footguns`, `stance:route-lessons-yourself`, `stance:shell-gotchas` |
-| `detached-work-gate` | `skill:shell-footguns` |
+| `detached-work-gate` | `skill:shell-footguns`, `stance:shell-gotchas` |
 | `glab-merge-gate` | `skill:shell-footguns` |
 | `held-ledger-raise-gate` | `skill:agentic-engineering` |
-| `html-render-gate` | - |
+| `html-render-gate` | `stance:headless-browser-in-a-container` |
 | `hygiene-sessionstart` | `skill:config-hygiene` |
 | `memory-bash-write-backstop` | `hook:memory-write-gate`, `skill:claude-config-import` |
 | `memory-write-gate` | `hook:bash-footgun-gate`, `hook:memory-bash-write-backstop`, `skill:claude-config-import`, `skill:shell-footguns`, `stance:memory-write-discipline` |
 | `postcompact-handoff` | `hook:precompact-snapshot`, `hook:prompt-clock` |
 | `precompact-snapshot` | - |
-| `prompt-clock` | `hook:postcompact-handoff` |
+| `prompt-clock` | `hook:postcompact-handoff`, `hook:subagent-context-gate` |
 | `route-lesson-gate` | `stance:route-lessons-yourself` |
 | `script-lint` | `hook:bash-footgun-gate`, `skill:shell-footguns`, `stance:shell-gotchas` |
 | `search-craft-gate` | `skill:search-craft` |
 | `secret-redact` | `hook:bash-footgun-gate`, `skill:shell-footguns`, `stance:print-names-not-values` |
 | `shared-checkout-backstop` | - |
-| `spawn-model-gate` | `skill:fanout-craft`, `stance:skill-fanout-is-authorized` |
+| `spawn-model-gate` | `skill:claude-fleet-sync`, `skill:fanout-craft`, `stance:skill-fanout-is-authorized` |
+| `subagent-context-gate` | `skill:fanout-craft` |
 | `subagent-digest` | `skill:fanout-craft` |
 | `subagent-wait-gate` | `skill:fanout-craft` |
 
@@ -310,7 +312,7 @@ rather than a dependency.
 | `finish-it-dont-hand-back-a-plan` | - |
 | `ground-claims-with-a-cold-agent` | `stance:subagent-paths-prime-results` |
 | `headless-browser-in-a-container` | `skill:config-hygiene` |
-| `herdr-peer-sessions` | `stance:finish-it-dont-hand-back-a-plan` |
+| `herdr-peer-sessions` | `stance:finish-it-dont-hand-back-a-plan`, `stance:share-the-host` |
 | `hesitation-means-check-the-framing` | - |
 | `home-dir-layout` | - |
 | `issue-writing-style` | `skill:bug-hunt` |
@@ -325,7 +327,6 @@ rather than a dependency.
 | `pushback-not-hedging` | `skill:config-hygiene`, `stance:hesitation-means-check-the-framing`, `stance:user-discuss-dont-thrash` |
 | `repo-llm-stance` | `skill:hunt-sweep` |
 | `route-lessons-yourself` | `hook:held-ledger-raise-gate`, `hook:route-lesson-gate`, `skill:claude-config-import` |
-| `search-read-the-failure` | `hook:search-craft-gate`, `skill:search-craft` |
 | `share-the-host` | - |
 | `shell-gotchas` | `skill:fanout-craft`, `skill:shell-footguns` |
 | `size-test-workloads-to-node` | `skill:fanout-craft`, `stance:share-the-host` |

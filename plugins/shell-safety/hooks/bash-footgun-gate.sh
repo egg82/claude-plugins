@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# hook-version: 2   # bump on any behaviour change
 # PreToolUse(Bash): block the shell foot-guns that fail SILENTLY on a typical setup.
 #
 # WHY THIS EXISTS, and it is the whole justification: the same foot-guns were documented in an
@@ -110,8 +111,8 @@ _gi = [m.group(0) for m in re.finditer(r"\bgrep\b[^|;&\n]*", cmd)]
 if any(re.search(r"\(\?[ims]+\)", g) for g in _gi):
     if not any(re.search(r"\(\?[ims]+\)", g) and re.search(r"\s-[a-zA-Z]*P", g) for g in _gi):
         findings.append(
-            "grep with a PCRE inline flag ((?i)/(?s)/(?m)) but without -P. GNU grep -E has no inline "
-            "flags: this matches NOTHING and returns a clean-looking zero. Use `grep -i`, or add -P."
+            "grep with an inline PCRE flag ((?i)/(?s)/(?m)) but no -P matches nothing. "
+            "Use `grep -i`, or add -P."
         )
 
 # RULE-ID: pgrep-f-self-match
@@ -139,9 +140,8 @@ _pg = re.sub(r"'[^']*'|\"[^\"]*\"", lambda m: " " * len(m.group(0)), _pg)
 # `while kill -0 $(pgrep -f x)` spun forever on its own wrapper.
 if re.search(r"(?m)(?:^|[;&|]|\$\()\s*(?:(?:while|until|if|elif|then|do|else)\s+)?(?:!\s*)?p(?:grep|kill)\b[^|;&]*\s-[a-zA-Z]*f\b", _pg):
     findings.append(
-        "pgrep -f / pkill -f matches this command's OWN harness wrapper (bash -c 'source ... && eval "
-        "...'), so it can report a dead process alive or kill the running command. Use "
-        "`ps -eo pid,args | grep -E '<real invocation>' | grep -v grep`, then kill resolved PIDs."
+        "pgrep/pkill -f also matches this command's own harness wrapper. Use "
+        "`ps -eo pid,args | grep -E '<real invocation>' | grep -v grep`, then kill the resolved PIDs."
     )
 
 # RULE-ID: ps-grep-wait-self-match
@@ -157,9 +157,8 @@ for _m in re.finditer(r"(?:^|[;&|\n]|\bdo\b|\bthen\b)\s*(?:while|until)\s+(?P<co
     _pm = re.search(r"\bps\b[^|]*\|\s*(?:command\s+)?grep((?:\s+-[A-Za-z]+)*)\s+(['\"]?)([^'\"\s)]+)", _c)
     if _pm and "x" not in _pm.group(1) and not _pm.group(3).startswith("^") and "[" not in _pm.group(3):
         findings.append(
-            "A wait loop counting `ps ... | grep <pattern>` matches its own harness wrapper, whose argv holds the "
-            "pattern, so the count never reaches zero and the loop spins forever. Anchor the pattern to the real "
-            "invocation (`grep -c '^bash /abs/path/x.sh'`), use the bracket trick (`[x]`), or add `| grep -v grep`."
+            "A wait loop counting `ps ... | grep <pattern>` counts its own wrapper and never reaches zero. Anchor "
+            "it (`grep -c '^bash /abs/path/x.sh'`), use `[x]`, or add `| grep -v grep`."
         )
         break
 
@@ -169,8 +168,8 @@ for _m in re.finditer(r"(?:^|[;&|\n]|\bdo\b|\bthen\b)\s*(?:while|until)\s+(?P<co
 # (a listing ran in the same command, unread). Sweep the items you put there, by name.
 if re.search(r"(?m)(?:^|[;&|])\s*rm\s+(?:-\S+\s+)*-[a-zA-Z]*[rR][a-zA-Z]*\s+(?:-\S+\s+)*['\"]?\S*\.holding-\d{8}/?['\"]?(?=\s|$|[;&|])", raw_cmd):
     findings.append(
-        "rm -r on a whole dated holding dir: other sessions park their own items there the same day. "
-        "List it, read the listing, then remove only the items you put there, by name."
+        "rm -r on a whole dated holding dir also removes other sessions' items. "
+        "List it, then remove only the items you put there, by name."
     )
 
 # RULE-ID: kubectl-exec-stdin
@@ -219,9 +218,8 @@ for _ke in re.finditer(r"\bkubectl\s+exec\b", cmd):
         break
 if _ke_hit:
     findings.append(
-        "piping/redirecting stdin into `kubectl exec -i` to write a file has silently produced a "
-        "0-byte file while reporting success. Use `kubectl cp`, and verify with `wc -c` rather "
-        "than trusting the exit status."
+        "stdin into `kubectl exec -i` to write a file can produce 0 bytes and exit 0. "
+        "Use `kubectl cp`, then check `wc -c`."
     )
 
 # RULE-ID: curl-writeout-prints-credentials
@@ -233,9 +231,8 @@ if _ke_hit:
 if re.search(r"\bcurl\b", cmd) and re.search(r"%\{(?:redirect_url|url_effective|url|referer)\}", cmd) \
         and re.search(r"(?:\s-[a-zA-Z]*u\b|\s--user\b|://[^/\s:@]+:[^/\s@]+@)", cmd):
     findings.append(
-        "curl with credentials and a `-w` that prints a URL (%{redirect_url}/%{url_effective}/%{url}/"
-        "%{referer}): curl writes the basic-auth user:password into that URL. Print %{http_code} "
-        "and read the Location header (`-D -`) instead."
+        "curl with credentials and a `-w` URL variable (%{redirect_url}/%{url_effective}/%{url}/"
+        "%{referer}) prints user:password. Print %{http_code}; read Location with `-D -`."
     )
 
 # RULE-ID: container-rm-keeps-volume
@@ -248,10 +245,8 @@ if re.search(r"\bcurl\b", cmd) and re.search(r"%\{(?:redirect_url|url_effective|
 _rm = re.search(r"(?m)(?:^|[;&|])\s*(?:podman|docker)\s+(?:container\s+)?rm\b([^|;&\n]*)", _pg)
 if _rm and not re.search(r"(?:^|\s)(?:-[a-zA-Z]*v[a-zA-Z]*|--volumes)\b", _rm.group(1)):
     findings.append(
-        "`podman rm` / `docker rm` without `-v` leaves the container's anonymous volumes behind (a "
-        "postgres container's data dir is one), even for a `--rm` container removed with -f. This "
-        "filled the home disk once. Add -v (named volumes are kept), or start the container with "
-        "--tmpfs for its data dir."
+        "`podman rm` / `docker rm` without `-v` leaves anonymous volumes behind (postgres data). "
+        "Add -v (named volumes are kept), or run the container with --tmpfs for its data dir."
     )
 
 # RULE-ID: pipefail-grep-q
@@ -263,10 +258,8 @@ if _rm and not re.search(r"(?:^|\s)(?:-[a-zA-Z]*v[a-zA-Z]*|--volumes)\b", _rm.gr
 #    guarding a registry probe reported PROBE BROKEN against a file that plainly contained the token.
 if re.search(r"\bpipefail\b", cmd) and re.search(r"\|\s*grep\b[^|;&]*\s-[a-zA-Z]*q[a-zA-Z]*\b", cmd):
     findings.append(
-        "`set -o pipefail` with a pipeline into `grep -q`: grep -q exits early, the producer gets "
-        "SIGPIPE, and pipefail turns that into a non-zero status — so the check reports NOT FOUND "
-        "when it did find it. Intermittent by output size. Use `[ \"$(cmd | grep -c X)\" -gt 0 ]`, "
-        "or drop pipefail for that check."
+        "`pipefail` with `| grep -q`: the early exit SIGPIPEs the producer, so a match can read as "
+        "not found. Use `[ \"$(cmd | grep -c X)\" -gt 0 ]`, or drop pipefail for that check."
     )
 
 # RULE-ID: grep-v-status
@@ -286,10 +279,8 @@ for _m in re.finditer(r"\bgrep\b", cmd):
     _quiet = re.search(r"\s-[a-zA-Z]*q[a-zA-Z]*\b|\s--(?:quiet|silent)\b|(?:^|\s)[1&]?>\s*/dev/null", _seg)
     if _inv and _quiet:
         findings.append(
-            "`grep -v` with its output discarded (-q or >/dev/null): in this shell grep is the harness's "
-            "ugrep function, which then exits 0 only if NO line matches, not if any line survives — "
-            "so the status is wrong exactly when the answer matters. Use `command grep -v …`, or count "
-            "survivors: `[ \"$(grep -vc X f)\" -gt 0 ]`."
+            "`grep -v` with output discarded: the harness's grep function exits 0 only if NO line "
+            "matched, not if a line survived. Use `command grep -v …`, or `[ \"$(grep -vc X f)\" -gt 0 ]`."
         )
         break
 
@@ -303,9 +294,7 @@ for _m in re.finditer(r"\bgrep\b", cmd):
 #    form: `find -print0 | while IFS= read -r -d ""` or `find -exec` always beats it.
 if re.search(r"\bfor\s+\w+\s+in\s+[\$`]\(?\s*(?:find|ls)\b", cmd):
     findings.append(
-        "`for X in $(find ...)` / `$(ls ...)` word-splits on whitespace, so any path containing a "
-        "space becomes several bogus iterations — silently, and the wreckage looks like the TOOL "
-        "returning nothing rather than the loop being wrong. Use "
+        "`for X in $(find ...)` / `$(ls ...)` splits paths on whitespace. Use "
         "`find ... -print0 | while IFS= read -r -d '' f; do ...; done`, or `find ... -exec`."
     )
 
@@ -317,9 +306,8 @@ if re.search(r"\bfor\s+\w+\s+in\s+[\$`]\(?\s*(?:find|ls)\b", cmd):
 if re.search(r"\bsh\s+-c\b", cmd) and not re.search(r"\b(?:ba|z|k)sh\s+-c\b", cmd):
     if re.search(r"\bread\b[^|;&\n]*\s-[a-zA-Z]*d\b", cmd):
         findings.append(
-            "`read -d` inside `sh -c`: -d is a bash extension, so dash/busybox read rejects it and "
-            "the loop body never runs — zero rows, no error. Use `bash -c`, or switch to "
-            "newline-delimited `while IFS= read -r f` when the values cannot contain newlines."
+            "`read -d` inside `sh -c` fails under dash and the loop never runs. Use `bash -c`, or "
+            "newline-delimited `while IFS= read -r f`."
         )
 
 # RULE-ID: tty-in-command-substitution
@@ -335,11 +323,8 @@ if re.search(r"\bsh\s+-c\b", cmd) and not re.search(r"\b(?:ba|z|k)sh\s+-c\b", cm
 #     code only, prints nothing) and probe `/dev/tty` / `/dev/console` explicitly for the device.
 if re.search(r"\$\(\s*tty\b(?![^)]*\s-s\b)", cmd):
     findings.append(
-        "`$(tty)` prints `not a tty` on STDOUT when stdin is not a terminal, so `2>/dev/null` does "
-        "not suppress it and the value becomes that literal string — or two lines if you added a "
-        "`|| echo /dev/...` fallback, since both halves run. Using it as a path then fails and "
-        "`set -e` kills the script. Use `tty -s` to TEST (exit code only), and probe `/dev/tty` "
-        "then `/dev/console` explicitly to FIND a console device."
+        "`$(tty)` yields the string `not a tty` (on stdout) without a terminal. Test with `tty -s`; "
+        "probe `/dev/tty` then `/dev/console` to find a console device."
     )
 
 # RULE-ID: nc-udp-zero-scan
@@ -352,10 +337,8 @@ if re.search(r"\$\(\s*tty\b(?![^)]*\s-s\b)", cmd):
 #     infrastructure. Test UDP by doing the protocol: fetch a real file, send a real query.
 if re.search(r"\bnc\s+(?:-\w*\s+)*-\w*[zu]\w*[uz]\w*\b|\bnc\b[^|;]*\s-z[a-z]*u|\bnc\b[^|;]*\s-u[a-z]*z", cmd):
     findings.append(
-        "`nc -zu` cannot tell an open UDP port from a filtered or silent one: with no handshake it "
-        "reports success whenever no ICMP unreachable returns, so a firewall that passes the request "
-        "and drops the reply reads as OPEN. Exercise the actual protocol instead — `logger --udp` "
-        "for a log port, `dig @host` for DNS."
+        "`nc -zu` reports a filtered UDP port as open. Exercise the protocol instead: "
+        "`logger --udp`, `dig @host`, `snmpget`."
     )
 
 # RULE-ID: ssh-bash-s-stdin
@@ -373,12 +356,9 @@ if (re.search(r"\bssh\b[^|;&]*\b(?:ba)?sh\s+-s\b", cmd)
         and not re.search(r"<<-?\s*[\"']?[A-Za-z_]", cmd)
         and re.search(r"\b(?:echo|printf)\b[^|;&]*\|[^|;&]*\bssh\b", cmd)):
     findings.append(
-        "piping a value into `ssh host bash -s`: `-s` reads the remote shell's SCRIPT from stdin, so "
-        "the value is executed as a command and echoed back as `not found` on stderr — into your logs "
-        "and context — while the intended commands never run. Send the command as the ssh argv string "
-        "and let only a stdin-reading consumer take the value: "
-        "`printf '%s\\n' \"$VAL\" | ssh host 'sudo -S -p \"\" <cmd>'`. To send a real script, use a "
-        "heredoc or `< script.sh`."
+        "a value piped into `ssh host bash -s` is executed as the script. Pass the command as argv: "
+        "`printf '%s\\n' \"$VAL\" | ssh host 'sudo -S -p \"\" <cmd>'`; for a script use a heredoc "
+        "or `< script.sh`."
     )
 
 # RULE-ID: ldap-unpaged-count
@@ -397,12 +377,8 @@ if (re.search(r"\bldapsearch\b", cmd)
         and "|" in cmd
         and re.search(r"\bwc\s+(?:-\w+\s+)*-\w*l|\bgrep\s+(?:-\w+\s+)*-[a-zA-Z]*c|\buniq\s+(?:-\w+\s+)*-\w*c", cmd)):
     findings.append(
-        "`ldapsearch` without `-E pr=.../noprompt` is truncated at the directory's server-side size "
-        "limit (other directory servers' size limits differ — check yours, do not "
-        "assume a number). The server says so via result code 4 'Size limit exceeded', but piping "
-        "into `wc -l`/`grep -c`/`uniq -c` discards ldapsearch's exit status and `2>/dev/null` hides "
-        "the message, so you get a clean number that is really the cap. Page it: "
-        "`ldapsearch -E pr=1000/noprompt ...`. Distrust any count landing on a round power of ten."
+        "unpaged `ldapsearch` counted through a pipe returns the server size limit, not the count. "
+        "Page it: `ldapsearch -E pr=1000/noprompt ...`."
     )
 
 # RULE-ID: tee-masks-exit-status
@@ -418,10 +394,8 @@ _tee = re.search(r"^(.*?)\|\s*tee\b", cmd, re.S)
 if (_tee and not re.search(r"\bpipefail\b", cmd)
         and re.search(r"\b(python3?|bash|sh|zsh|node|ruby|perl|make|cargo)\s+\S", _tee.group(1))):
     findings.append(
-        "Piping a script through `tee` without `pipefail`: the pipeline reports TEE's exit status, "
-        "so a crashed job exits 0 and reads as a clean run. This silently truncated a 40-chunk sweep "
-        "to 32 with no error anywhere. Use `cmd > log 2>&1` and read the file, or add "
-        "`set -o pipefail` if the tee is genuinely needed."
+        "a script piped through `tee` without `pipefail` reports tee's status, so a crash exits 0. "
+        "Use `cmd > log 2>&1` and read the file, or `set -o pipefail`."
     )
 
 # RULE-ID: zsh-pipestatus-in-bash
@@ -464,9 +438,8 @@ def _remote_zsh(s, pos):
 
 if any(not _remote_zsh(_ps_cmd, m.start()) for m in _PIPESTATUS_ZSH.finditer(_ps_cmd)):
     findings.append(
-        "`${pipestatus[1]}` is zsh's array and this shell is BASH, where it expands to the empty "
-        "string — so a status check built on it silently reads nothing. Use bash's "
-        "`${PIPESTATUS[0]}` (uppercase, 0-indexed) for the first stage, or `set -o pipefail`."
+        "`${pipestatus[1]}` is zsh's array; in this bash shell it is empty. "
+        "Use `${PIPESTATUS[0]}` (0-indexed), or `set -o pipefail`."
     )
 
 # Does the command capture a pipeline's exit status in a way that WORKS IN THIS SHELL (bash)?
@@ -535,9 +508,8 @@ for _i, _st in enumerate(_stmts):
         break
 if _fmt and not _status_ok:
     findings.append(
-        "Reading `$?` after a pipeline ending in a formatter (`sed`/`awk`/`cut`/...): the status is "
-        "the FORMATTER's, which is 0 on almost any input, so the check can never fail. Redirect to a "
-        "file and read it (`cmd > out 2>&1; rc=$?`), or use `${PIPESTATUS[0]}`, or set `pipefail`."
+        "`$?` after a pipeline ending in a formatter (`sed`/`awk`/`cut`/...) is the formatter's. "
+        "Use `cmd > out 2>&1; rc=$?`, `${PIPESTATUS[0]}`, or `pipefail`."
     )
 
 # RULE-ID: prints-and-fails-fallback
@@ -563,12 +535,8 @@ _PRINTS_AND_FAILS = re.compile(
     r"git\s+describe|pkg-config\s+--modversion)\b[^()]*)\|\|[^()]*\)")
 if _PRINTS_AND_FAILS.search(cmd):
     findings.append(
-        "`$(cmd || fallback)` where cmd PRINTS a usable answer and still exits non-zero: both "
-        "branches run and you get them concatenated. `grep -c` prints `0` and exits 1 on no "
-        "match, so `$(grep -c X f || echo 0)` is the two-line string \"0\\n0\"; "
-        "`systemctl is-enabled` prints `masked` and exits non-zero, giving \"maskedabsent\". "
-        "It only fires on the zero/empty case, so a local test on real data will not show it. "
-        "Capture first, default second: `n=\"$(cmd)\" || n=\"\"; [ -n \"$n\" ] || n=0`."
+        "`$(cmd || fallback)` where cmd prints AND fails (`grep -c`, `systemctl is-enabled`) yields "
+        "both outputs. Capture first, default second: `n=\"$(cmd)\" || n=\"\"; [ -n \"$n\" ] || n=0`."
     )
 
 # RULE-ID: formatter-as-condition
@@ -615,11 +583,8 @@ if not _status_ok:
         _cond = re.sub(r"`[^`]*`", "S", _cond).strip()
         if _FMT_LAST.search(_cond):
             findings.append(
-                "An `if`/`while` condition ending in a formatter (`tail`/`head`/`sed`/...): the "
-                "condition tests the FORMATTER, which succeeds on almost any input, so the branch "
-                "is taken even when the real command failed. This reported a merge as CLEAN when it "
-                "had aborted. Run the command on its own line and test `$?` / `${PIPESTATUS[0]}`, "
-                "or set `set -o pipefail`."
+                "An `if`/`while` condition ending in a formatter (`tail`/`head`/`sed`/...) tests the "
+                "formatter. Run the command alone and test `$?` / `${PIPESTATUS[0]}`, or `set -o pipefail`."
             )
             break
 
@@ -677,6 +642,38 @@ def _arg_substs(s):
     return spans
 
 
+#     TWO SHAPES ARE EXEMPT, both provable from the string. In an audit of
+#     blocks, half were a read-only listing trimmed for the screen, then `&&` —
+#     `git show --stat HEAD | tail -3 && git push`. git show/log/status/diff, ls, cat, du, df and wc
+#     fail only when the path or repo is missing, and then the follower fails on the same missing
+#     thing, so the `&&` guards nothing anyone meant. Exempt only when every stage after the producer
+#     is a formatter other than `tee` and nothing is redirected to a file: `cat x | sed … > y && mv y x`
+#     clobbers x when cat fails, and stays blocked. `grep` is not a listed producer, since its status
+#     is often the point. A `|| true` / `|| :` fallback is the other shape: a no-op never running
+#     changes nothing.
+_RO_PRODUCER = re.compile(
+    r"^(?:git(?:\s+-C\s+\S+)?(?:\s+--no-pager)?\s+(?:status|log|show|diff|ls-files|shortlog)\b"
+    r"(?![^|]*--(?:quiet|exit-code)\b)|(?:ls|cat|du|df|wc)\b)")
+_DISPLAY_STAGE = re.compile(
+    r"^(?:sed|awk|cut|tr|nl|column|fmt|expand|unexpand|pr|rev|fold|head|tail|cat|sort|uniq)\b")
+_FILE_REDIR = re.compile(r"(?<![0-9])>(?![&>]|\s*/dev/null\b)")
+_PIPE_START = re.compile(r"&&|\|\||[;\n({`]|\$\(|\bthen\b|\bdo\b")
+
+
+def _display_only(s, fmt_start, op_at):
+    """True when the pipeline holding the formatter at fmt_start is a read-only listing for the screen."""
+    bq = blank_quoted(s)
+    starts = [m.end() for m in _PIPE_START.finditer(bq, 0, fmt_start)]
+    lo = starts[-1] if starts else 0
+    text = bq[lo:op_at]
+    if _FILE_REDIR.search(text):
+        return False
+    stages = [st.strip() for st in re.split(r"(?<!\|)\|(?!\|)", text)]
+    if len(stages) < 2 or not _RO_PRODUCER.match(stages[0]):
+        return False
+    return all(_DISPLAY_STAGE.match(st) for st in stages[1:])
+
+
 def _fmt_then_op(s):
     arg_spans = _arg_substs(s)
     for m in _FMT_TOK.finditer(s):
@@ -695,6 +692,10 @@ def _fmt_then_op(s):
                 continue
             nxt = s[i + 1] if i + 1 < n else ""
             if (c == "&" and nxt == "&") or (c == "|" and nxt == "|"):
+                if c == "|" and re.match(r"\|\|\s*(?:true|:)\s*(?:$|[;\n)}])", s[i:]):
+                    break
+                if c == "&" and _display_only(s, m.start(), i):
+                    break
                 return True
             if c in "|;&\n":            # same stop set as the original character class
                 break
@@ -704,11 +705,8 @@ def _fmt_then_op(s):
 
 if _fmt_then_op(cmd) and not _status_ok:
     findings.append(
-        "A pipeline ending in a formatter (`tail`/`head`/`sed`/...) followed by `&&` or `||`: the "
-        "operator tests the FORMATTER, which succeeds on almost any input, so the `&&` branch runs "
-        "even when the real command failed and the `||` branch never runs. This printed "
-        "\"pushed to main\" for a push git had rejected. Run the command on its own line and test "
-        "`$?` / `${PIPESTATUS[0]}`, or set `set -o pipefail`."
+        "A pipeline ending in a formatter (`tail`/`head`/`sed`/...) before `&&`/`||` tests the formatter. "
+        "Run the command alone and test `$?` / `${PIPESTATUS[0]}`, or `set -o pipefail`."
     )
 
 # RULE-ID: commit-then-push-unguarded
@@ -850,11 +848,8 @@ def _unguarded_push(text):
 
 if not _FILE_ERREXIT and _unguarded_push(cmd):
     findings.append(
-        "`git commit` and then `git push` in one command with nothing stopping the push when "
-        "the commit fails, so it pushes whatever was ALREADY committed. This shipped nineteen "
-        "untested commits once, after a commit failed on a pathspec. Chain them: "
-        "`git commit … && git push`. `set -e` does not help here: the Bash tool runs the command "
-        "where errexit is ignored."
+        "`git commit` then `git push` with nothing stopping the push if the commit fails. "
+        "Chain them: `git commit … && git push` (`set -e` is ignored in the Bash tool)."
     )
 
 # RULE-ID: test-then-commit-unguarded
@@ -911,10 +906,8 @@ def _test_then_commit(s):
 
 if _test_then_commit(cmd):
     findings.append(
-        "A test run and a later `git commit`/`git push` in one command, where the commit does not "
-        "wait on the tests (the run is piped, or a `;`/newline separates them). Fifteen failing tests "
-        "were committed this way while \"15 failed\" printed above the commit. Run the tests on their "
-        "own and read `rc=$?`, then commit in a separate command."
+        "A test run then a `git commit`/`git push` that does not wait on it (piped, or `;`/newline "
+        "between). Run the tests alone, read `rc=$?`, then commit in a separate command."
     )
 
 # RULE-ID: bash-file-underscore-arg
@@ -929,10 +922,8 @@ if _test_then_commit(cmd):
 # `bash body.sh real _ other` (a legitimate bare `_` in a later position) was blocked.
 if re.search(r"(?<![\w.\-])(?:\S*/)?(?:bash|sh|zsh)\s+(?!-)[^\s;|&]+\s+_(?=\s|$)", cmd):
     findings.append(
-        "A bare `_` as the first argument to a script FILE: that placeholder only works with "
-        "`bash -c 'body' _ arg1`, where it becomes `$0`. Run as a file and `_` is `$1`, so every "
-        "positional shifts by one and the script silently reads the wrong values — it exits 0 having "
-        "done nothing. Use `bash -c \"$(cat body.sh)\" _ arg1`, or drop the `_` and renumber."
+        "A bare `_` as first argument to a script FILE becomes `$1`, shifting every positional. "
+        "Use `bash -c \"$(cat body.sh)\" _ arg1`, or drop the `_`."
     )
 
 # RULE-ID: backtick-in-prose-flag
@@ -947,10 +938,8 @@ if re.search(r"(?<![\w.\-])(?:\S*/)?(?:bash|sh|zsh)\s+(?!-)[^\s;|&]+\s+_(?=\s|$)
 _m = re.search(r"(?:--description|--body|--message|--notes|(?<![\w-])-m)[= ]\s*\"([^\"]*)\"", cmd)
 if _m and "`" in _m.group(1):
     findings.append(
-        "A markdown backtick inside a double-quoted --description/--body/-m value: the shell treats "
-        "backticks in double quotes as COMMAND SUBSTITUTION, so `400` runs `400`, substitutes empty "
-        "and silently removes the code span. The flag still sends and the result reads fine at a "
-        "glance. Write the body to a file and pass \"$(cat body.md)\", or single-quote the value."
+        "Backticks inside a double-quoted --description/--body/-m run as command substitution. "
+        "Write the body to a file and pass \"$(cat body.md)\", or single-quote the value."
     )
 
 
@@ -988,11 +977,8 @@ if [p for p in _memhits if not p.endswith("MEMORY.md")]:
         _pyw = True
     if _how:
         findings.append(
-            "%s targeting a file under `.claude/memory/` or `.claude/skills/`. That path is gated "
-            "by `memory-write-gate.sh`, which is PreToolUse on Write|Edit|MultiEdit only -- so "
-            "authoring it from Bash silently skips the gate and the write looks fine. Seven were "
-            "written this way in one session before anyone noticed. Use the Write or Edit tool for "
-            "memory and skill files; Bash stays correct for reading them, and for bulk `cp`/`mv`."
+            "%s targeting `.claude/memory/` or `.claude/skills/` skips memory-write-gate (Write/Edit only). "
+            "Use the Write or Edit tool; Bash is fine for reads and bulk `cp`/`mv`."
             % _how
         )
     elif _pyw:
@@ -1005,13 +991,8 @@ if [p for p in _memhits if not p.endswith("MEMORY.md")]:
         # is the trade: a false negative here loses an ungated memory write, a false positive costs
         # one split command.
         findings.append(
-            "this command contains BOTH a `.claude/memory/` or `.claude/skills/` path AND a Python "
-            "write (`write_text(`, `open(..., 'w')`). Unlike the redirect / `tee` / `sed -i` "
-            "branches, this one CANNOT prove from the string that they are the same file -- so it "
-            "blocks the pair rather than risk missing an ungated memory write. If the write does "
-            "target a memory or skill file, use the Write or Edit tool. If it does not -- a `cp` "
-            "whose SOURCE is a skill path is the common case -- split the copy and the `python3` "
-            "into two Bash calls and neither will carry the pair."
+            "a `.claude/memory/` or `.claude/skills/` path AND a Python write in one command. For a "
+            "memory or skill file use Write/Edit; otherwise split the path and the `python3` into two Bash calls."
         )
 
 # NOT GATED, deliberately: `sort -u` collapsing punctuation under a UTF-8 locale
@@ -1039,9 +1020,8 @@ if re.search(r"\bcat\s+(?:-\w*\s+)*-\w*A\w*\b", cmd) and re.search(
     r"\bsed\b[^;&]*\bs\s*([/|#,~!])\^\1", cmd
 ):
     findings.append(
-        "piping `cat -A` through a line-prefixing sed (`s/^/  /`) defeats the only reason to run it: "
-        "every line gains the prefix's width, so indentation read from that output is wrong by that "
-        "many columns. An anchor written from it then silently fails to match. Read `cat -A` raw."
+        "`cat -A` through a line-prefixing sed (`s/^/  /`) shifts the indentation you ran it to read. "
+        "Read `cat -A` raw."
     )
 
 # RULE-ID: sudo-drains-heredoc-stdin
@@ -1094,11 +1074,8 @@ for _body in _stdin_shell_heredoc_bodies(raw_cmd):
         l.strip() and not l.strip().startswith("#") for l in _body[_hit + 1:]
     ):
         findings.append(
-            "`sudo` inside a heredoc piped into `bash -s` (e.g. `ssh host 'bash -s' <<EOS`): sudo "
-            "reads from stdin, and stdin IS the rest of your script, so every line after the first "
-            "sudo is swallowed and never runs. Exit status is 0 and the output just stops early. "
-            "Write the script to a file and `scp` it, then `ssh host 'bash /tmp/x.sh'` -- or give "
-            "every sudo `</dev/null`."
+            "`sudo` in a heredoc fed to `bash -s` swallows the rest of the script from stdin. "
+            "scp a script file and run `ssh host 'bash /tmp/x.sh'`, or give every sudo `</dev/null`."
         )
         break
 
@@ -1125,9 +1102,8 @@ for _m in re.finditer(r"(?m)(?:^|[;&|])\s*while\b[^\n]*\bread\b", _le):
     _body = _tail[:_dm.start()] if _dm else _tail
     if re.search(r"(?m)(?:^|[;&|]|\bdo\b)\s*" + STDIN_EATERS, _body) and not re.search(r"<\s*/dev/null", _body):
         findings.append(
-            "a `while ... read` loop whose body calls a stdin-reading command (ssh/az/kubectl/...) "
-            "without `</dev/null`. That command consumes the loop's input, so the loop silently "
-            "processes only the FIRST item and still exits 0. Add `< /dev/null` to the inner command."
+            "a `while ... read` loop whose body runs a stdin reader (ssh/az/kubectl/...) handles only "
+            "the first item. Add `< /dev/null` to the inner command."
         )
         break
 
@@ -1189,12 +1165,8 @@ _vault_get = re.search(r"\bvault\s+(?:kv\s+get|read)\b", cmd)
 # block. Do not try to reproduce that here: it needs the output, and this hook only has the string.
 if (_vault_sub or _vault_get) and not re.search(r"-field=|(?<![0-9&])>(?!&)", cmd):
     findings.append(
-        "`%s` writes secret VALUES to stdout, and stdout here is a permanent transcript. "
-        "`vault token lookup` prints the token id in every format including `-format=json`; a bare "
-        "`vault kv get <path>` prints every field that path holds, guarding nothing. Name the one "
-        "field you meant to see (`-field=ttl`), capture it "
-        "(`X=\"$(vault kv get -field=FOO secret/p)\"`), redirect to a file, or pipe through a "
-        "keys-only extractor."
+        "`%s` prints secret values into the transcript. Name one field (`-field=ttl`), capture it "
+        "(`X=\"$(vault kv get -field=FOO secret/p)\"`), redirect to a file, or extract keys only."
         % (_vault_sub or _vault_get).group(0)
     )
 
@@ -1214,10 +1186,8 @@ _gbm = re.search(
     r"(?m)(?:^|[;&|(])\s*glab\s+(?:ci|pipeline)\s+list\b[^|;&]*?\s-b\s+['\"]?([^\s'\"]+)", _gb)
 if _gbm and not re.match(r"^(?:\d{4}-\d{2}|\$|-)", _gbm.group(1)):
     findings.append(
-        "`glab ci list -b %s` — `-b` is `--updated-before` (an ISO 8601 DATE), not a branch flag. "
-        "glab fails with a time-parse error, and in a poll loop that error is swallowed by "
-        "whatever reads the output, so every iteration reports a clean-looking nothing. The ref "
-        "flag is `-r`: `glab ci list -r %s`." % (_gbm.group(1), _gbm.group(1))
+        "`glab ci list -b %s`: `-b` is --updated-before (a date). "
+        "The ref flag is `-r`: `glab ci list -r %s`." % (_gbm.group(1), _gbm.group(1))
     )
 
 # RULE-ID: ssh-command-v-path
@@ -1268,10 +1238,8 @@ if (re.search(r"\bssh\b", _cmdv_bare)
         and not re.search(r"\b(?:ba|z)?sh\s+-[a-z]*l[a-z]*c?\b", cmd)
         and not re.search(r"""(^|[;&|\s"'])(?:source|\.)\s+\S*(?:profile|bashrc|zshrc|environment)""", cmd)):
     findings.append(
-        "`command -v` / `which` over ssh: a non-interactive remote shell does not source the profile "
-        "that adds ~/.local/bin to PATH, so an installed tool reports MISSING and the zero reads as a "
-        "fact about the world. Test the real path instead (`test -x \"$HOME/.local/bin/<tool>\"`), or "
-        "force a login shell (`ssh host 'bash -lc \"command -v <tool>\"'`)."
+        "`command -v` / `which` over ssh misses ~/.local/bin (no profile sourced). Test the path "
+        "(`test -x \"$HOME/.local/bin/<tool>\"`), or `ssh host 'bash -lc \"command -v <tool>\"'`."
     )
 
 # RULE-ID: talosctl-dryrun-context-secrets
@@ -1291,10 +1259,8 @@ _talos_dry = re.search(
 )
 if _talos_dry and not re.search(r"\|\s*(?:grep|rg)\b[^\n|]*\^\[\+-\]|(?<![0-9&])>(?!&)", cmd[_talos_dry.end():]):
     findings.append(
-        "`talosctl ... --dry-run` prints a unified diff of the machine config, and its unchanged "
-        "CONTEXT lines include whatever sits near your hunk — CA private keys live in that config "
-        "(an etcd patch printed `cluster.etcd.ca.key`). `| grep -v WARNING` keeps them. Filter to "
-        "changed lines: `... --dry-run 2>&1 | grep -E '^[+-][^+-]'`, or redirect to a file."
+        "`talosctl ... --dry-run` diff context lines can print CA private keys. Keep changed lines "
+        "only (`... --dry-run 2>&1 | grep -E '^[+-][^+-]'`), or redirect to a file."
     )
 
 # RULE-ID: grep-context-on-credential-file
@@ -1310,10 +1276,8 @@ _gctx = re.search(
 )
 if _gctx:
     findings.append(
-        "grep with a context window (-A/-B/-C) over a talosconfig/kubeconfig prints the key and cert "
-        "blobs that sit beside the field you wanted (it put talosctl client keys on the "
-        "terminal). Read the named field: `yq '.contexts[].endpoints' talosconfig`, "
-        "`kubectl config view -o jsonpath=...`."
+        "grep -A/-B/-C over a talosconfig/kubeconfig prints the neighbouring keys. Read the field: "
+        "`yq '.contexts[].endpoints' talosconfig`, `kubectl config view -o jsonpath=...`."
     )
 
 # RULE-ID: exec-stdin-without-i
@@ -1330,9 +1294,7 @@ for _seg_m in re.finditer(r"(\|\s*)?\b(?:kubectl|podman|docker)\b[^|;&\n]*?\bexe
         continue
     if _piped_in or re.search(r"<<-?\s*\S|(?:^|\s)<\s*\S", _rest):
         findings.append(
-            "`kubectl/podman/docker exec` fed stdin without `-i`: stdin is not attached, so the "
-            "command inside reads nothing, prints nothing and exits 0. Add `-i` (`kubectl exec -i "
-            "<pod> -- ...`)."
+            "`kubectl/podman/docker exec` fed stdin without `-i` reads nothing and exits 0. Add `-i`."
         )
         break
 
@@ -1349,8 +1311,8 @@ _ps_unfiltered = r"%s\s+ps\b(?![^|;&)]*%s)[^|;&)]*\s-[a-zA-Z]*q" % (_ctr, _own)
 if (re.search(_ps_unfiltered + r"[^|;&)]*\|\s*xargs\s+(?:-\S+\s+)*%s\s+(?:kill|stop|rm)\b" % _ctr, cmd)
         or re.search(r"%s\s+(?:kill|stop|rm)\b[^;&|]*\$\(\s*%s" % (_ctr, _ps_unfiltered), cmd)):
     findings.append(
-        "kills/removes EVERY container: an unfiltered `ps -q` feeding kill/stop/rm takes out other sessions' "
-        "containers too, silently. Target your own by name, or add `--filter name=<yours>` (or label=) to the ps."
+        "an unfiltered `ps -q` feeding kill/stop/rm hits other sessions' containers. "
+        "Target yours by name, or add `--filter name=<yours>` (or label=) to the ps."
     )
 
 # RULE-ID: preprinted-empty-verdict
@@ -1389,12 +1351,8 @@ _seq_pv = re.split(r"(?:;|\n|&&|\|\|)", cmd)
 for _i, _st in enumerate(_seq_pv):
     if _EMPTY_VERDICT.match(_st) and any(_PROBE_VERB.search(_p) for _p in _seq_pv[:_i]):
         findings.append(
-            "An `echo` in the SAME command string as the probe, pre-declaring what an EMPTY result "
-            "would mean (`echo \"(empty = not implemented)\"`). The interpretation was written "
-            "before the output existed, so it encodes your guess — and when the probe returns what "
-            "you predicted, nothing downstream can tell that label from a measurement. Run the "
-            "probe, READ the output, then state what it showed. For a control, assert it "
-            "(`test -s out || echo \"PROBE BROKEN\"`) instead of glossing a blank in advance."
+            "An `echo` in the probe's own command pre-declaring what an EMPTY result means. Run the "
+            "probe, read it, then say what it showed; assert a control (`test -s out || echo \"PROBE BROKEN\"`)."
         )
         break
 
@@ -1404,11 +1362,13 @@ for _i, _st in enumerate(_seq_pv):
 # `git worktree add ... | tail -1; cd ~/wt/x && git rebase ...; git push ...` rebased and pushed the
 # main clone because the worktree add had failed. The cd's `&&` chain must END in `;`/newline (the `;`
 # is what un-guards what follows); `cd x && git push` and `cd x || exit 1;` stop on failure. Quoted text is blanked, so a commit message or echo that
-# mentions `cd` or `git push` does not match. Read-only git (status, log, diff, fetch) stays allowed.
+# mentions `cd` or `git push` does not match. Read-only git (status, log, diff, fetch) stays allowed,
+# and so do `git merge-base` / `merge-tree`: `merge\b` matched them at the `-`.
 _cdq = blank_quoted(cmd)
 _gitw = re.compile(
     r"(?:^|[;&|\n(]|\bthen\b|\bdo\b)\s*git\s+(?:-C\s+\S+\s+)?"
-    r"(?:rebase|push|commit|reset|checkout|merge|clean|stash(?!\s+(?:list|show)\b)|worktree\s+remove)\b"
+    r"(?:rebase|push|commit|reset|checkout|merge(?!-(?:base|tree)\b)|clean|stash(?!\s+(?:list|show)\b)"
+    r"|worktree\s+remove)\b"
 )
 for _m in ([] if _FILE_ERREXIT else
            re.finditer(r"(?:^|[;&|\n(]|\bthen\b|\bdo\b)\s*cd\b[^;&|\n]*(?:&&[^;|\n]*)*(?:;|\n)", _cdq)):
@@ -1417,10 +1377,8 @@ for _m in ([] if _FILE_ERREXIT else
     if any(_gitw.search("\n" + _st) for _st in re.split(r"[;\n]", _cdq[_m.end():])
            if not re.search(r"\bcd\b", _st)):
         findings.append(
-            "`cd <dir>;` (or a newline) followed later by a git write (rebase/push/commit/reset/checkout/"
-            "merge/stash/clean/worktree remove). If the cd fails, the git write runs in the directory the "
-            "shell was already in, usually the main clone. Chain with `&&` after the cd "
-            "(`cd <dir> && git ...`), or put multi-step work in a script with `set -euo pipefail`."
+            "`cd <dir>;` (or a newline) then a git write: if the cd fails, the write hits the current "
+            "directory. Chain `cd <dir> && git ...`, or use a script with `set -euo pipefail`."
         )
         break
 
@@ -1433,9 +1391,8 @@ for _m in ([] if _FILE_ERREXIT else
 if (re.search(r"%s\s+volume\s+prune\b(?![^;&|\n]*--filter)" % _ctr, cmd)
         or re.search(r"%s\s+system\s+prune\b(?=[^;&|\n]*--volumes)(?![^;&|\n]*--filter)" % _ctr, cmd)):
     findings.append(
-        "`volume prune` / `system prune --volumes` deletes every unreferenced volume on the box, other "
-        "sessions' and the operator's included. `podman rm -v` already took your container's anonymous "
-        "volumes; remove anything else by name (`podman volume rm <name>`) or prune with `--filter label=<yours>`."
+        "`volume prune` / `system prune --volumes` deletes every unreferenced volume on the box. "
+        "Remove yours by name (`podman volume rm <name>`), or prune with `--filter label=<yours>`."
     )
 
 # RULE-ID: image-prune-unfiltered
@@ -1446,9 +1403,8 @@ if (re.search(r"%s\s+volume\s+prune\b(?![^;&|\n]*--filter)" % _ctr, cmd)
 if (re.search(r"%s\s+(?:image\s+prune|system\s+prune)\b(?![^;&|\n]*--filter)" % _ctr, cmd)
         or re.search(r"%s\s+(?:rmi|image\s+rm)\b[^;&|\n]*\s(?:-[A-Za-z]*a[A-Za-z]*|--all)\b" % _ctr, cmd)):
     findings.append(
-        "`image prune` / `system prune` / `rmi -a` act on the whole store, other sessions' build layers "
-        "and containers included. Remove what you created by name or ID (`podman rmi <id>`), or prune "
-        "with `--filter label=<yours>`."
+        "`image prune` / `system prune` / `rmi -a` act on the whole store. Remove yours by name or ID "
+        "(`podman rmi <id>`), or prune with `--filter label=<yours>`."
     )
 
 # RULE-ID: subagent-full-suite
@@ -1545,20 +1501,13 @@ if not findings:
     sys.exit(0)
 
 sys.stderr.write(
-    "Blocked by bash-footgun-gate — these fail SILENTLY, so the result would look fine:\n\n"
+    "Blocked by bash-footgun-gate (fails silently):\n"
     + "\n".join("  - " + f for f in findings)
-    + "\n\nFull catalog: the `shell-footguns` skill. Reissue the command using the suggested form."
-    # NOT a detection heuristic — detecting "this is a test" from the command string would cost
-    # false positives, and a gate with those gets switched off. Printed unconditionally, because
-    # by the time it matters the block has already fired: one line of stderr, landing exactly when
-    # someone is stuck. This trap recurred across sessions with the remedy
-    # sitting in a skill nobody had open — the definition of prose not working.
-    + "\n\nTesting this gate? Then this block is expected — the pattern is in your command string,"
-    + "\nso the gate fires on the harness rather than on the case. Put each case in a FILE and feed"
-    + "\nit on stdin; that is why `test-gate.sh` is immune:"
-    + "\n    printf '%s' '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"<case>\"}}' > /tmp/c.json"
-    + "\n    bash path/to/bash-footgun-gate.sh < /tmp/c.json; echo \"rc=$?\""
-    + "\nOr just add the case to `test-gate.sh` and run that.\n"
+    # The testing hint is NOT a detection heuristic — detecting "this is a test" from the command
+    # string would cost false positives. Printed unconditionally because it lands exactly when
+    # someone is stuck: writing a gated pattern into a test command fires the gate on the harness.
+    # That trap recurred across sessions with the remedy in an unopened skill.
+    + "\nCatalog: `shell-footguns`. Testing this gate? Add cases to its test-gate.sh, not your command.\n"
 )
 sys.exit(2)
 PY

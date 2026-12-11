@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 1
+# hook-version: 2
 # PreToolUse(WebSearch): make sure the search method is in context before the searching starts.
 #
 # WHY THIS IS A HOOK AND NOT A MEMORY: it was a memory — `search-read-the-failure` sat in the
@@ -88,20 +88,13 @@ if loaded:
 
 if searches == 0:
     key, msg = "first", (
-        "Blocked by search-craft-gate: this is the session's first web search and the search method\n"
-        "is not in context. Load the `search-craft` skill, then re-issue the query.\n\n"
-        "This fires because the memory that used to carry this instruction never worked: over 30 days\n"
-        "the skill it names loaded zero times. One block, once per session; the next search passes\n"
-        "either way.\n"
+        "Blocked by search-craft-gate: first web search of the session. Load the `search-craft` skill,\n"
+        "then re-issue the query (this fires once; the next search passes either way).\n"
     )
 elif searches >= 3:
     key, msg = "reword", (
-        f"Blocked by search-craft-gate: {searches} searches this session and `search-craft` still has\n"
-        "not been loaded — this is the reword-and-retry pattern it exists to stop.\n\n"
-        "Read the shape of the result set before touching the words. Two differently-SHAPED queries\n"
-        "returning relevant pages without the answer means the QUESTION is malformed, not the wording,\n"
-        "and more queries will not fix it. Load `search-craft`, or state plainly that the answer may\n"
-        "not exist in the form you are asking for.\n"
+        f"Blocked by search-craft-gate: {searches} searches and `search-craft` not loaded. Load it before\n"
+        "rewording again, or say the answer may not exist in the form you are asking for.\n"
     )
 else:
     sys.exit(0)

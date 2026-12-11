@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change; config-care's session hook reports skew
+# hook-version: 3   # bump on any behaviour change; config-care's session hook reports skew
 # Stop: block once when a repo this session touched has a HELD LEDGER whose counts went UP.
 #
 # WHAT A HELD LEDGER IS. The `agentic-engineering` skill's ratchet gates (function size, file
@@ -175,10 +175,8 @@ lines = "\n".join(
     for r, rel, f, k, o, n in raised[:20])
 more = f"\n  ...and {len(raised) - 20} more" if len(raised) > 20 else ""
 sys.stderr.write(
-    "A held ledger went UP compared with the default branch:\n%s%s\n\n"
-    "Held counts may only shrink (agentic-engineering skill, section 2). A raise lets a "
-    "regression through: in one repo both raises hid a real, fixable bug. Revert the ledger "
-    "and fix the code (split the function, fix the type error), or, if the user explicitly "
+    "A held ledger went UP compared with the default branch:\n%s%s\n"
+    "Held counts may only shrink: revert the ledger and fix the code, or, if the user explicitly "
     "approved this raise, say so in your reply and stop again.\n" % (lines, more)
 )
 sys.exit(2)

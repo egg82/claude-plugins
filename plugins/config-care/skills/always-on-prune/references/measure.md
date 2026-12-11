@@ -33,7 +33,12 @@ python3 measure-resident-cost.py [days]   # what a resident KB actually costs, o
 python3 overlap.py                        # where the tier repeats itself or repeats a skill
 python3 lookup-moment.py --skills … --situation …   # whether a given pref can move into a skill
 python3 relocation-economics.py [days]    # whether moving it down actually saves, after cache pricing
+python3 hook-text.py [days]               # hook messages ranked by fires × bytes: the recurring, non-resident cost
 ```
+
+**The resident tier is not the only per-agent cost.** A subagent preloads the same preference files unless its
+agent definition sets `omitClaudeMd: true`, and hook output lands in context every time a hook fires, plus a
+retry turn when it blocks. Measure all three before choosing what to cut.
 
 **`relocation-economics.py` is the one that could sink the pass:** it measures **f**, the share of
 sessions that load each destination, and where in the session that load lands. Pass `--dests` with your

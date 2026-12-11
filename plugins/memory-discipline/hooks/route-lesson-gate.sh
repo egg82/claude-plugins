@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 6   # bump on any behaviour change
+# hook-version: 7   # bump on any behaviour change
 # Stop: when the session HIT something but routed nothing, say so before it ends.
 #
 # WHY THIS EXISTS: noticing was never the gap. What fails is the step after: the breakage gets fixed,
@@ -120,14 +120,11 @@ if fired_at <= last_route:
 
 stamp.write_text("fired\n")
 sys.stderr.write(
-    "This session hit %d or more failed Bash runs in a row, and nothing was routed afterwards — no "
-    "skill, hook, memory or decisions entry was written.\n\n"
-    "Before finishing: decide where the lesson belongs, or say explicitly that it does not "
-    "generalise. If it is provable from a command string and you run the shell-safety plugin's "
-    "gate, propose a rule for it (with a must-block AND a must-allow case); otherwise write the "
-    "lesson where it belongs. Needs task context -> the owning skill, beside the procedure it "
-    "breaks. About how work should be done -> your memory or CLAUDE.md. A per-item verdict -> a "
-    "keyed log kept beside the runs. One nudge per session; this will not fire again.\n"
+    "%d+ failed Bash runs in a row and nothing routed afterwards. Before finishing, say where the "
+    "lesson belongs or that it does not generalise: command-string provable and you run the shell-safety "
+    "plugin's gate -> propose a rule with a must-block AND a must-allow case; needs task context -> the owning "
+    "skill; how work should be done -> your memory or CLAUDE.md; per-item verdict -> a keyed log beside the "
+    "runs. Fires once per session.\n"
     % STREAK
 )
 sys.exit(2)

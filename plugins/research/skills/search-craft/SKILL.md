@@ -102,6 +102,11 @@ same dice. Change one thing, then look. *(`references/iterating-and-failure-shap
 | **Junk, off-topic, wrong register** | the **index** or **vocabulary** | switch index; harvest the term of art |
 | **Good on-topic results that don't contain the answer** | the **question** | stop and reframe |
 
+The third row is the trigger easiest to miss: nothing looks wrong, so the reflex is "search again, slightly
+differently" — and that burns ten queries on a question with no answer in the form being asked. **Two
+differently-*shaped* queries returning relevant pages without the answer means the question is malformed, not
+the wording.** Read the shape of the result set before touching the words.
+
 Detect cycling (adding/removing *concepts* is productive; swapping *words* is not). **Abandon a poisoned
 line**: name the contaminated terms and stop using them. **Cap it**: past ~5 reformulations on a fact-finding
 task, change medium (switch index, fetch a source, or ask). "Nothing relevant exists" is an inference people

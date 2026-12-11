@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# hook-version: 3   # bump on any behaviour change
+# hook-version: 5   # bump on any behaviour change
 # PreToolUse(Agent): refuse a spawn that does not name a model, and refuse a Fable tree.
+#
+# PROVENANCE: this is the merge of two gates that were doing the same job under different names —
+# one caller-aware (blocked a Fable caller spawning Fable) and one caller-agnostic (blocked an
+# omitted `model`). Neither subsumed the other, and two hooks covering one job is how they silently
+# diverge. Versioning started at 2 so a same-named v1 elsewhere reads as different rather than identical.
 #
 # WHY: omitting `model` is a decision that does not feel like one. The spawn silently INHERITS the
 # caller's model, costs nothing extra at the call site, and the consequence shows up only on a bill.
@@ -23,6 +28,8 @@
 #   1. not an Agent call                                  -> allow
 #   2. subagent_type "fork"                               -> allow (a fork ignores `model` by design,
 #                                                            so the rule cannot be satisfied)
+#   2b. general-purpose / claude / omitted type, no      -> BLOCK (use the lean `worker` type)
+#       `[full-prefs: <why>]` in the prompt
 #   3a. `opus` named without an `[opus: <why>]` in the    -> BLOCK (a subagent's cost is decided
 #       prompt                                                 at the call site; make it deliberate)
 #   3b. any other non-Fable model named explicitly       -> allow
@@ -57,6 +64,19 @@ atype = (ti.get("subagent_type") or "").strip()
 # Rule 2. A fork always inherits the parent and the override is ignored by design.
 if atype == "fork":
     sys.exit(0)
+
+# Rule 2b. general-purpose (also the default when subagent_type is omitted) loads the whole
+# preference tier (CLAUDE.md and memory): measured at roughly twice the first-request tokens for a
+# "reply ok" haiku agent as the same agent with `omitClaudeMd: true`. The delegation plugin's
+# `worker` agent is that lean agent, carrying the child-relevant rules in its own body. A session
+# that cannot see the type (plugin not installed, or started before it was) uses the escape token.
+if atype in ("", "general-purpose", "claude") and "[full-prefs:" not in (ti.get("prompt") or "").lower():
+    sys.stderr.write(
+        f"Blocked by spawn-model-gate: `{atype or 'general-purpose (default)'}` preloads every preference\n"
+        "file (~22k tokens a turn). Use `subagent_type: \"worker\"` (`\"delegation:worker\"` when installed\n"
+        "from the plugin) and name a `model`. If the child needs the full preferences, or `worker` is not in\n"
+        "your agent list, put `[full-prefs: <why>]` in the prompt.\n")
+    sys.exit(2)
 
 
 def caller_is_fable():
@@ -122,19 +142,9 @@ if model:
     # which it is, via a token in the prompt. That costs one edit and leaves a greppable audit trail.
     if "opus" in m and "[opus:" not in (ti.get("prompt") or "").lower():
         sys.stderr.write(
-            "Blocked by spawn-model-gate: this spawn asks for `opus`, which needs a stated reason.\n\n"
-            "A subagent pays for its own context on every request it makes, so the cost of this\n"
-            "spawn is decided here and surfaces nowhere near here. Where measured, opus subagents\n"
-            "have been the largest single line of usage by a wide margin; record your\n"
-            "own figures beside `fanout-craft`.\n\n"
-            "For BOUNDED single-source work — one file, one directory, a fixture to debug, a plan\n"
-            "drafted from context you supplied — `fanout-craft` §1 measures sonnet at 94% of opus's\n"
-            "pass rate for about a third of the cost. That describes most delegated work.\n\n"
-            "So either:\n"
-            "  - switch to `model: 'sonnet'` (or `haiku` for mechanical, well-specified work), or\n"
-            "  - keep opus and put the reason in the prompt as `[opus: <why>]` — genuine cases are\n"
-            "    cross-source aggregation, open-ended search, and adversarial review, where the\n"
-            "    agent itself has to decide what \"done\" means.\n")
+            "Blocked by spawn-model-gate: `opus` for a subagent needs a stated reason. Use `sonnet` for\n"
+            "bounded single-source work (`haiku` if mechanical), or keep opus with `[opus: <why>]` in the\n"
+            "prompt (cross-source aggregation, open-ended search, adversarial review).\n")
         sys.exit(2)
     # Rule 3b. Any other explicitly-named non-Fable worker is exactly the shape we want.
     if "fable" not in m:
@@ -144,13 +154,8 @@ if model:
     if caller_is_fable() is not True:
         sys.exit(0)
     sys.stderr.write(
-        "Blocked by spawn-model-gate: you are running on Fable and this spawn names `fable`, so it\n"
-        "would build a Fable tree.\n\n"
-        "Fable-as-lead is worth its 2x price only when the workers are cheaper: Anthropic's own split\n"
-        "benchmark puts Fable-lead + Sonnet-workers at 96% of all-Fable quality for 46% of the cost.\n"
-        "One measured Fable leaf here cost ~$30 against ~$1 on haiku for the same task.\n\n"
-        "Keep the planning, verification and synthesis on Fable; delegate the reading to a cheaper\n"
-        "worker — `sonnet` unless you have a reason not to.\n")
+        "Blocked by spawn-model-gate: you run on Fable and this spawn names `fable` (a Fable tree).\n"
+        "Keep planning and synthesis on Fable; give the worker `sonnet` unless you have a reason not to.\n")
     sys.exit(2)
 
 # Rule 6. An agent definition may set the model itself, which IS a deliberate choice.
@@ -168,27 +173,13 @@ if atype:
 label = atype or "general-purpose"
 if caller_is_fable() is True:
     sys.stderr.write(
-        f"Blocked by spawn-model-gate: this Agent call ({label}) omits `model`, and you are running\n"
-        "on Fable — so the child would INHERIT Fable and build a Fable tree.\n\n"
-        "Fable-lead + cheaper workers is the shape that pays: 96% of all-Fable quality for 46% of the\n"
-        "cost. A Fable tree is the expensive failure — one measured leaf cost ~$30 against ~$1 on haiku.\n\n"
-        "Set `model` explicitly: `sonnet` for bounded single-source work, `haiku` for mechanical\n"
-        "well-specified work, `opus` when the worker itself must decide what \"done\" means.\n")
+        f"Blocked by spawn-model-gate: this Agent call ({label}) omits `model` and would inherit Fable.\n")
 else:
     sys.stderr.write(
-        f"Blocked by spawn-model-gate — this Agent call ({label}) does not name a `model`, so it "
-        "inherits this session's.\n\n"
-        "Inheriting is the failure mode, not a default: it is free at the call site and only shows up "
-        "on a bill. One session spawned 14 agents with `model` omitted on every call, all inherited "
-        "Opus, and it cost $227 against a 5-hour cap.\n\n"
-        "Pick one, from `fanout-craft` §1 (tables in its references/model-choice-evidence.md):\n"
-        "  model: 'sonnet'  — bounded single-source work: one file, one directory, one repo, a fixture\n"
-        "                     to debug, a judgment call with the context supplied. 94% of opus's rate.\n"
-        "  model: 'haiku'   — mechanical and well-specified: a rename sweep, a literal-match check.\n"
-        "  model: 'opus'    — aggregation ACROSS many sources, open-ended search, adversarial review.\n"
-        "                     This is a pass: the gate wants a deliberate choice, not a cheap one.\n\n"
-        "Re-issue the call with `model` set. A fork, or an agent type whose own definition sets a "
-        "model, is exempt and will not reach this message.\n")
+        f"Blocked by spawn-model-gate: this Agent call ({label}) omits `model` and would inherit this session's.\n")
+sys.stderr.write(
+    "Set `model`: `sonnet` for bounded single-source work, `haiku` for mechanical work, `opus` when the\n"
+    "worker must decide what \"done\" means (`fanout-craft` §1).\n")
 sys.exit(2)
 PY
 rc=$?

@@ -100,8 +100,7 @@ OUT="${HOME}/.claude/.precompact-state.md"
 
 # Only tell the summarizer the state file exists if it actually got written.
 if [ ! -s "$OUT" ]; then
-  echo "PreCompact could not write $OUT — machine-observable state was NOT captured. Carry what"
-  echo "matters into the summary yourself: in-progress work, the next action, and what was ruled out."
+  echo "PreCompact could not write $OUT; state NOT captured. Carry in-progress work, the next action and ruled-out items into the summary."
   exit 0
 fi
 
@@ -115,9 +114,7 @@ fi
 # What is left is stdout, which lands in the context the summarizer reads. Bias it toward keeping
 # intent, which is the part summaries lose first.
 cat <<'MSG'
-Preserve in the summary, above any narrative recap: what is in progress and the NEXT concrete action;
-decisions already made and why; what was ruled out and why; anything waiting on a person; and anything
-promised to the user but not yet done. Machine-observable state is already on disk in
-~/.claude/.precompact-state.md and does not need restating.
+Summary must lead with: in-progress work and the NEXT action; decisions and why; what was ruled out;
+anything waiting on a person or promised but undone. Machine state is in ~/.claude/.precompact-state.md.
 MSG
 exit 0
