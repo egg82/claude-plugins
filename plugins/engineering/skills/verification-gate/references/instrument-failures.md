@@ -42,6 +42,7 @@ of you.
 - *The sweep and its own verification shared a filter, so the check confirmed the blind spot* — 16 → 0 with `.gitlab-ci.yml` unswept.
 - *`git log -- <path>` walks HEAD, and I read its silence as "untracked"* — `--all` is the control.
 - *An empty input passes a universal check, and a missing file hashes clean* — `all([])`, the md5 of nothing.
+- *A pixel diff that reads only alpha* — Pillow's `getbbox()` on an RGBA image looks at alpha alone, so `ImageChops.difference(a, b).getbbox()` of two opaque screenshots is `None` however much the colours differ. A pair known to differ caught it. Convert both to RGB first, and keep a pair known to differ in the comparison.
 - *A keyword filter's reject pile is where the damage hides* — audit what the filter dropped.
 - *A ruled-out finding travels only as far as its probe* — a dmesg grep that could not fire; say what was run.
 - *A regex is a proxy for the content, and a wrong proxy answers confidently* — prefer a loop of literal matches.

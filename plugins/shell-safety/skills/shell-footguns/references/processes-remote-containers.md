@@ -331,6 +331,11 @@ Its unchanged context lines are machine config, which holds the cluster CAs; an 
 `cluster.etcd.ca.key` on a terminal, and `| grep -v WARNING` keeps it. Filter to changed lines
 (`| grep -E '^[+-][^+-]'`) or redirect to a file. `upgrade-k8s`/`rotate-ca` dry runs are ungated.
 
+**A grep context window over a talosconfig or kubeconfig prints its keys.**
+`[gate:grep-context-on-credential-file]` The key and cert blobs sit a few lines from `endpoints:`
+and `server:`, so `grep -A4 endpoints: talosconfig` printed the talosctl client keys.
+Read the named field (`yq '.contexts[].endpoints' talosconfig`, `kubectl config view -o jsonpath=`).
+
 **Writing a memory or skill file from Bash silently skips the gate that checks it.**
 `[gate:memory-write-via-bash]` `memory-write-gate.sh` is PreToolUse on `Write|Edit|MultiEdit|
 NotebookEdit` only, so `cat > mem.md`, `sed -i`, or a `python3 - <<'PY'` heredoc calling

@@ -58,6 +58,10 @@ or a hidden value, `../progress.md` applies: show the wait.
 Rule (inference): pulled story can be missed, which is its value; so nothing the player needs to progress lives only
 there. Lore can hide; progress cannot (`../progress.md`).
 
+Rule (inference): show, don't tell, when you can. LLM-written scenes default to a line narrating what
+the screen could show. Let the picture carry it and keep words for what a picture can't say. A clue a decision depends on is still also stated outright
+(the Three Clue Rule, below): showing is one of its forms, not a reason to drop the others.
+
 ## Choices: the difference must be foreseeable, and acknowledgement buys most of it
 
 - A linear story that acknowledged each choice in text matched a branching one on most agency questions; branching
@@ -223,6 +227,9 @@ present, never through a timer that expired while away; a dilemma waits for them
 - Inference: reward a deduction through ordinary choices; an option that appears only when the player is right gives
   the answer away. Recognise a deduction fast once made, so the player can tell skill from luck, and keep long delays
   for moral consequences, where delay adds weight (see "Consequences" above).
+- Inference: every ending can be reached by at least two routes, since a path with exactly one way in is one almost
+  nobody finds. It is the Three Clue Rule applied to routes. Above that floor, the number of routes sets how rare an
+  ending is; if you measure route share in playtests or simulation, read it as a dial, not a pass/fail gate.
 
 Rule: this is the stated-progress rule at its purest. The log or book says what is open and how far along it is;
 the route stays the player's. Every conclusion the design depends on gets at least three clues, in different forms.

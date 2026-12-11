@@ -28,3 +28,8 @@ run both wrote `scan.py` and `out2.txt`, and one clobbered the other's script *m
 reports were uniquely named, so nothing in the brief looked wrong; only the working files collided. Hand
 each agent a subdirectory, or tell it to prefix every scratch file with its source id. (Writers collide
 the same way on databases: `brief-writers.md`.)
+
+**An expected-yield number in an editing or review brief becomes a ceiling.** A readability brief said "expect well under a
+tenth" of lines to change, meaning "don't flatten the voice". Every reader changed almost nothing, finished in seconds,
+and named real hard-to-read lines it had chosen to leave. The rerun dropped the number and gave a handful of failing
+lines from the corpus as calibration, plus a "flagged and kept" file so every skip is visible. Calibrate with examples of the target, never with a quota.

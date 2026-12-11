@@ -135,8 +135,9 @@ _pg = re.sub(r"'[^']*'|\"[^\"]*\"", lambda m: " " * len(m.group(0)), _pg)
 # `(?:!\s*)?`: a negated test (`until ... && ! pgrep -f x`) is still command position, and is the
 # shape a wait loop takes; it slipped past without this and spun forever on its own wrapper.
 # The keyword group: a test after while/until/if (`while pgrep -f x; do`) or a body after do/then
-# is command position too; a wait loop of that shape never exited.
-if re.search(r"(?m)(?:^|[;&|])\s*(?:(?:while|until|if|elif|then|do|else)\s+)?(?:!\s*)?p(?:grep|kill)\b[^|;&]*\s-[a-zA-Z]*f\b", _pg):
+# is command position too; a wait loop of that shape never exited. So is the start of a `$(...)`:
+# `while kill -0 $(pgrep -f x)` spun forever on its own wrapper.
+if re.search(r"(?m)(?:^|[;&|]|\$\()\s*(?:(?:while|until|if|elif|then|do|else)\s+)?(?:!\s*)?p(?:grep|kill)\b[^|;&]*\s-[a-zA-Z]*f\b", _pg):
     findings.append(
         "pgrep -f / pkill -f matches this command's OWN harness wrapper (bash -c 'source ... && eval "
         "...'), so it can report a dead process alive or kill the running command. Use "
@@ -1294,6 +1295,25 @@ if _talos_dry and not re.search(r"\|\s*(?:grep|rg)\b[^\n|]*\^\[\+-\]|(?<![0-9&])
         "CONTEXT lines include whatever sits near your hunk — CA private keys live in that config "
         "(an etcd patch printed `cluster.etcd.ca.key`). `| grep -v WARNING` keeps them. Filter to "
         "changed lines: `... --dry-run 2>&1 | grep -E '^[+-][^+-]'`, or redirect to a file."
+    )
+
+# RULE-ID: grep-context-on-credential-file
+# `grep -A4 'endpoints:' talosconfig` to read the endpoint list printed the client private key that
+# sits a few lines below it. A talosconfig or kubeconfig keeps its key and
+# cert blobs beside the fields you actually want, so any context window (-A/-B/-C, --context and
+# friends) over one is a dump with extra steps. The secret-redact hook strips it from the model's view,
+# not from the terminal. Read the named field instead: `yq '.contexts[].endpoints'`.
+_gctx = re.search(
+    r"\b(?:grep|rg|egrep)\b[^\n|;&]*(?:\s-[a-zA-Z]*[ABC]\s*\d|\s--(?:after-|before-)?context\b)[^\n|;&]*"
+    r"(?:talosconfig|kubeconfig)\b",
+    blank_quoted(cmd),  # a quoted pattern like -E 'a|b' must not end the match at its `|`
+)
+if _gctx:
+    findings.append(
+        "grep with a context window (-A/-B/-C) over a talosconfig/kubeconfig prints the key and cert "
+        "blobs that sit beside the field you wanted (it put talosctl client keys on the "
+        "terminal). Read the named field: `yq '.contexts[].endpoints' talosconfig`, "
+        "`kubectl config view -o jsonpath=...`."
     )
 
 # RULE-ID: exec-stdin-without-i

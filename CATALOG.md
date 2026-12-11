@@ -243,7 +243,7 @@ rather than a dependency.
 | `doc-cold-read` | `skill:cc-tool-vet`, `skill:confluence-kb-docs`, `skill:repo-readme`, `skill:writing-craft`, `stance:distill-dont-dump` | - |
 | `fanout-craft` | `hook:spawn-model-gate`, `hook:subagent-wait-gate`, `skill:agentic-engineering`, `skill:always-on-prune`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:repo-orient`, `skill:repo-vet`, `skill:shell-footguns`, `stance:share-the-host`, `stance:skill-fanout-is-authorized` | `agent-depth-gate`, `bash-footgun-gate`, `spawn-model-gate`, `subagent-digest`, `subagent-wait-gate` |
 | `flux-gitops` | `skill:cnpg-postgres-ops`, `skill:k8s-secrets`, `skill:k8s-triage`, `skill:talos-ops` | - |
-| `game-design` | - | - |
+| `game-design` | `skill:writing-craft` | - |
 | `grafana-dashboards` | `skill:bug-hunt` | - |
 | `headless-render` | `hook:html-render-gate`, `skill:always-on-prune`, `skill:audio-curation`, `skill:bug-hunt`, `skill:grafana-dashboards`, `skill:hunt-sweep`, `skill:pr-description`, `skill:promo-video`, `skill:ui-craft`, `stance:headless-browser-in-a-container` | - |
 | `hunt-sweep` | `skill:bug-hunt` | - |
