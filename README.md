@@ -57,6 +57,7 @@ with skills you already have.
 | `game-dev` | Game design method; choosing sound you can't hear | none | no |
 | `shell-safety` | Shell commands whose result would lie, scripts linted as they're written, background jobs nobody waits on, GitLab merges with no pipeline | `bash-footgun-gate`, `script-lint`, `detached-work-gate`, `glab-merge-gate` | yes: Bash calls |
 | `secret-guard` | Secrets redacted from command output before the model sees them | `secret-redact` | no |
+| `memory-guard` | Linux with systemd: each Bash command in its own memory-capped cgroup, all of them under one ceiling, so a runaway job dies alone instead of freezing the machine | `memory-guard-sessionstart` | no |
 | `research` | Web searches that find the answer | `search-craft-gate` | yes: the 1st and 4th search until the skill loads |
 | `delegation` | Subagents that stay affordable; a checkout shared safely with other sessions | `agent-depth-gate`, `spawn-model-gate`, `subagent-wait-gate`, `subagent-context-gate`, `subagent-digest`, `shared-checkout-backstop` | yes: subagent spawns, and CI watches inside a subagent |
 | `config-care` | Keeping a Claude Code setup lean: a drift report at session start (plus an optional monthly sweep), always-on load pruning, skill audits | `hygiene-sessionstart` | no |
@@ -83,6 +84,12 @@ If you only want to try one, `writing` has no hooks, so nothing in it can get in
   they have one. Install it only if you want that rule.
 - **`spawn-model-gate` refuses a subagent spawn that doesn't name a model**, and an `opus` spawn whose prompt
   doesn't say why. That's the point of it, but it will stop a habit you may have.
+- **`memory-guard` changes where your commands run, not what Claude may run.** At session start it sets runtime
+  memory limits on `claude.slice` (gone at reboot), and before each Bash command it moves that command's shell into
+  its own capped scope. A command over its cap fails with exit 137 instead of taking the machine down. The defaults
+  are 50% of RAM for one command and 80% for all of them together; the `CLAUDE_MEMORY_GUARD_*` variables at the
+  top of the hook change them. It does nothing without a systemd user manager (macOS, most containers), and it
+  doesn't cover containers, MCP servers or Claude itself.
 - **When a hook blocks, Claude sees the reason** and usually retries a different way. "Holds a turn's end once"
   means a Stop hook makes Claude address something once before finishing, then lets it go.
 - **Every hook fails open except `memory-write-gate`.** If one can't read its input, it lets the call through, so a
