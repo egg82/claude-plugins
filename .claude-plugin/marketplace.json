@@ -77,6 +77,16 @@
       }
     },
     {
+      "name": "memory-guard",
+      "source": "./plugins/memory-guard",
+      "description": "Linux with systemd: every Bash command runs in its own memory-capped cgroup scope, and all of them together under one ceiling, so a runaway job is killed alone instead of freezing the machine or taking the sessions with it.",
+      "version": "1.0.0",
+      "author": {
+        "name": "egg82",
+        "url": "https://github.com/egg82"
+      }
+    },
+    {
       "name": "research",
       "source": "./plugins/research",
       "description": "Web searches that find the answer: query construction, reading a bad result set, and a gate that loads the method first.",

@@ -77,6 +77,12 @@ Redacts secrets from Bash and Read output before they reach the model, using git
 
 - `secret-redact` (hook, PostToolUse Bash and Read; advisory, never blocks) — strips credential values from tool output before they reach context. Needs: gitleaks on your `PATH` or in `~/.local/bin`; without it only the pass that redacts values it saw fetched from a secret store runs. Signals: you work near vault, kubectl, cloud CLIs, `.env` files; a secret has ever appeared in a transcript.
 
+### memory-guard
+
+Linux with systemd: a runaway Bash command is killed alone, instead of freezing the machine or taking the sessions with it.
+
+- `memory-guard-sessionstart` (hook, SessionStart; advisory, never blocks; **changes the cgroup every Bash command runs in**) — sets runtime memory limits on `claude.slice` (MemoryHigh 70%, MemoryMax 80%, swap 2G; gone at reboot) and has Claude Code source `memory-guard-call.sh` before each Bash command, which moves that shell into its own scope capped at 50% of RAM. The command text is not rewritten, so permission rules and other hooks see what Claude sent. Subagents' commands are covered too. Needs: Linux with a systemd user manager and `busctl`; elsewhere it does nothing. Not covered: containers (give podman `--cgroup-parent=claude.slice`), MCP servers and their browsers, Claude itself, a nested `systemd-run`. Signals: Linux; `journalctl -k` shows `oom-kill` lines for processes your sessions started; the desktop froze during a heavy build or test run; several sessions or subagents run builds, tests or data jobs at once; sessions died together after one process was killed.
+
 ### research
 
 Web searches that find the answer: query construction, reading a bad result set, and a gate that loads the method first.
@@ -282,6 +288,8 @@ rather than a dependency.
 | `html-render-gate` | `stance:headless-browser-in-a-container` |
 | `hygiene-sessionstart` | `skill:config-hygiene` |
 | `memory-bash-write-backstop` | `hook:memory-write-gate`, `skill:claude-config-import` |
+| `memory-guard-call` | `hook:memory-guard-sessionstart` |
+| `memory-guard-sessionstart` | `hook:memory-guard-call` |
 | `memory-write-gate` | `hook:bash-footgun-gate`, `hook:memory-bash-write-backstop`, `skill:claude-config-import`, `skill:shell-footguns`, `stance:memory-write-discipline` |
 | `postcompact-handoff` | `hook:precompact-snapshot`, `hook:prompt-clock` |
 | `precompact-snapshot` | - |

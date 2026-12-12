@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Tests for memory-guard-sessionstart.sh and memory-guard-call.sh. Uses a throwaway slice prefix and
+# small caps, never claude.slice, and removes its runtime limits on exit. Needs a systemd user manager;
+# without one, only the fail-open cases run.
+#   bash test-memory-guard.sh [dir-holding-the-hooks]
+set -uo pipefail
+dir=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}
+start=$dir/memory-guard-sessionstart.sh
+call=$dir/memory-guard-call.sh
+prefix=mgtest$$
+tmp=$(mktemp -d)
+pass=0 fail=0
+ok()  { pass=$((pass+1)); printf 'ok   %s\n' "$1"; }
+bad() { fail=$((fail+1)); printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '     %s\n' "$2"; }
+check() { if eval "$2"; then ok "$1"; else bad "$1" "${3:-}"; fi; }
+cleanup() {
+  systemctl --user stop "$prefix.slice" >/dev/null 2>&1
+  rm -rf "/run/user/$(id -u)/systemd/user.control/$prefix.slice.d"
+  systemctl --user daemon-reload >/dev/null 2>&1
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+run_start() {  # env-file, then extra env assignments (which may override the slice prefix)
+  local f=$1; shift
+  : > "$f"
+  env CLAUDE_MEMORY_GUARD_SLICE="$prefix" "$@" CLAUDE_ENV_FILE="$f" bash "$start" < /dev/null
+}
+shells=(bash); command -v zsh >/dev/null && shells+=(zsh)
+
+# --- fail-open cases (run anywhere) ---
+out=$(run_start "$tmp/off" CLAUDE_MEMORY_GUARD=off 2>&1)
+check "CLAUDE_MEMORY_GUARD=off writes nothing" '[ ! -s "$tmp/off" ] && [ -z "$out" ]' "$(cat "$tmp/off")"
+
+out=$(env -u CLAUDE_ENV_FILE bash "$start" < /dev/null 2>&1); rc=$?
+check "no CLAUDE_ENV_FILE: silent exit 0" '[ "$rc" = 0 ] && [ -z "$out" ]' "rc=$rc out=$out"
+
+mkdir -p "$tmp/nobin"; for b in bash awk cat dirname; do ln -s "$(command -v $b)" "$tmp/nobin/$b"; done
+out=$(run_start "$tmp/nobus" PATH="$tmp/nobin" 2>&1); rc=$?
+check "no busctl/systemctl: silent, writes nothing, exit 0" '[ "$rc" = 0 ] && [ -z "$out" ] && [ ! -s "$tmp/nobus" ]' "rc=$rc out=$out"
+
+# Sourcing with a busctl that fails must leave the command running, uncapped, in either shell.
+mkdir -p "$tmp/failbus"; printf '#!/bin/sh\nexit 1\n' > "$tmp/failbus/busctl"; chmod +x "$tmp/failbus/busctl"
+for sh in "${shells[@]}"; do
+  out=$(PATH="$tmp/failbus:$PATH" MEMORY_GUARD_CALL_MAX=1000000000 $sh -c ". '$call'; echo ran" 2>&1)
+  check "$sh: busctl failing: command still runs, nothing printed" '[ "$out" = ran ]' "$out"
+done
+
+if ! systemctl --user show-environment >/dev/null 2>&1; then
+  printf '\n%d passed, %d failed (no systemd user manager: scope tests skipped)\n' "$pass" "$fail"; exit $(( fail > 0 ))
+fi
+
+# --- settings that must be refused with a note, writing nothing ---
+refused() {  # name, expected stderr fragment, env assignments...
+  local name=$1 frag=$2; shift 2
+  local o; o=$(run_start "$tmp/r" "$@" 2>&1); local r=$?
+  check "$name" '[ "$r" = 0 ] && [ ! -s "$tmp/r" ] && [[ "$o" == *"$frag"* ]]' "rc=$r out=$o file=$(cat "$tmp/r")"
+}
+refused "per-call cap as a bare number (bytes) refused" "CLAUDE_MEMORY_GUARD_CALL must be" CLAUDE_MEMORY_GUARD_CALL=50
+refused "per-call cap under 64M refused" "CLAUDE_MEMORY_GUARD_CALL must be" CLAUDE_MEMORY_GUARD_CALL=32M
+refused "per-call cap over the machine's RAM refused" "CLAUDE_MEMORY_GUARD_CALL must be" CLAUDE_MEMORY_GUARD_CALL=999999T
+refused "per-call cap over 100% refused" "CLAUDE_MEMORY_GUARD_CALL must be" CLAUDE_MEMORY_GUARD_CALL=101%
+refused "unparseable per-call cap refused" "CLAUDE_MEMORY_GUARD_CALL must be" CLAUDE_MEMORY_GUARD_CALL=lots
+refused "slice name with a slash refused" "must be letters" CLAUDE_MEMORY_GUARD_SLICE=a/b
+refused "systemd's own app slice refused" "systemd's own slices" CLAUDE_MEMORY_GUARD_SLICE=app
+
+# Leading zeros are decimal, not octal.
+mem_bytes=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) * 1024 ))
+run_start "$tmp/oct" CLAUDE_MEMORY_GUARD_CALL=010% >/dev/null 2>&1
+check "010% is ten percent, not octal eight" 'grep -cx "MEMORY_GUARD_CALL_MAX=$(( mem_bytes * 10 / 100 ))" "$tmp/oct" >/dev/null' "$(head -1 "$tmp/oct")"
+run_start "$tmp/oct2" CLAUDE_MEMORY_GUARD_CALL=0128M >/dev/null 2>&1
+check "0128M is 128M (would be an octal error)" 'grep -cx "MEMORY_GUARD_CALL_MAX=$(( 128 << 20 ))" "$tmp/oct2" >/dev/null' "$(head -1 "$tmp/oct2")"
+
+# A host where the move never lands (here: a busctl that reports success and does nothing).
+mkdir -p "$tmp/fakebus"; printf '#!/bin/sh\nexit 0\n' > "$tmp/fakebus/busctl"; chmod +x "$tmp/fakebus/busctl"
+refused "move that never lands: probe refuses, writes nothing" "cannot move processes" PATH="$tmp/fakebus:$PATH"
+
+# --- the real thing ---
+out=$(run_start "$tmp/env" CLAUDE_MEMORY_GUARD_CALL=200M CLAUDE_MEMORY_GUARD_TOTAL=300M CLAUDE_MEMORY_GUARD_HIGH=280M CLAUDE_MEMORY_GUARD_SWAP=0 2>&1); rc=$?
+check "session start: silent, env file carries the per-call cap" \
+  '[ "$rc" = 0 ] && [ -z "$out" ] && grep -cx "MEMORY_GUARD_CALL_MAX=209715200" "$tmp/env" >/dev/null' "rc=$rc out=$out env=$(cat "$tmp/env")"
+max=$(systemctl --user show "$prefix.slice" -p MemoryMax --value)
+check "slice cap set before the slice exists" '[ "$max" = 314572800 ]' "$max"
+
+# 250M is over the 200M per-call cap and under the slice's 280M/300M, so only the per-call cap can kill it.
+hog='python3 -c "b=b\"x\"*(250*1024*1024); print(\"survived\")"'
+for sh in "${shells[@]}"; do
+  out=$($sh -c ". '$tmp/env'; cut -d: -f3 /proc/self/cgroup; cd /; $hog; echo exit=\$? pwd=\$PWD" 2>&1)
+  check "$sh: command runs in its own scope under the slice" '[[ "$out" == *"/$prefix.slice/$prefix-tools.slice/claude-call-"* ]]' "$out"
+  check "$sh: hog over the per-call cap (under the slice's) killed, shell carries on" \
+    '[[ "$out" == *"exit=137 pwd=/"* ]] && ! grep -cx survived <<<"$out" >/dev/null' "$out"
+done
+
+out=$(bash -c ". '$tmp/env'; a=\$(cut -d: -f3 /proc/self/cgroup); . '$tmp/env'; b=\$(cut -d: -f3 /proc/self/cgroup); [[ \"\$a\" == */claude-call-* && \"\$a\" = \"\$b\" ]] && echo same || echo \"moved again: \$a -> \$b\"")
+check "sourced twice: the second source does not move it again" '[ "$out" = same ]' "$out"
+
+# The env file survives the hook directory going away (a plugin update mid-session).
+cp -r "$dir" "$tmp/hooks-copy"
+run_start "$tmp/env2" CLAUDE_MEMORY_GUARD_CALL=200M CLAUDE_MEMORY_GUARD_TOTAL=300M CLAUDE_MEMORY_GUARD_HIGH=280M CLAUDE_MEMORY_GUARD_SWAP=0 >/dev/null 2>&1
+sed -i "s#$dir#$tmp/hooks-copy#g" "$tmp/env2"
+rm -rf "$tmp/hooks-copy"
+out=$(bash -c ". '$tmp/env2'; echo ran" 2>&1)
+check "call script removed mid-session: command runs, nothing printed" '[ "$out" = ran ] && grep -c "hooks-copy/memory-guard-call.sh" "$tmp/env2" >/dev/null' "$out"
+
+wrong=0; for _ in $(seq 30); do
+  c=$(bash -c ". '$tmp/env'; cut -d: -f3 /proc/self/cgroup"); [[ "$c" == *"/claude-call-"* ]] || wrong=$((wrong+1))
+done
+check "30 of 30 calls had moved before the command ran" '[ "$wrong" = 0 ]' "$wrong of 30 ran in the old cgroup"
+
+# Two commands each under the per-call cap, together over the slice's: one dies.
+sleeper='python3 -c "import time; b=b\"x\"*(180*1024*1024); time.sleep(3); print(\"survived\")"'
+( bash -c ". '$tmp/env'; $sleeper" > "$tmp/a" 2>&1 & bash -c ". '$tmp/env'; $sleeper" > "$tmp/b" 2>&1 & wait ) 2>/dev/null
+n=$(cat "$tmp/a" "$tmp/b" | grep -cx survived)
+check "two calls under their own caps, over the slice's: one killed" '[ "$n" = 1 ]' "survivors=$n"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+exit $(( fail > 0 ))
