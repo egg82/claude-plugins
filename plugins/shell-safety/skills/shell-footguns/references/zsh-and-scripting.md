@@ -109,6 +109,17 @@ two lines mid-loop while the chain waited on CI, and was reverted before the loo
 script that may be running, write the new version beside it and `mv` it over the old one. The running
 bash keeps the old inode open, and the next run picks up the new file.
 
+**Hand a TUI the terminal read-write: `1<> /dev/tty`, never `> /dev/tty`.** gum (lipgloss/termenv)
+asks the terminal its background colour and cursor position, and reads the answer back through
+**stdout**. Opened write-only, that read fails, so the answer (`]11;rgb:0000/0000/0000`, `[42;1R`)
+is echoed as text on screen and at the next shell prompt. A plain `printf … > /dev/tty` is fine. To
+test, run the command under a pty that answers the two queries and count the echoed replies; a one-call
+`gum style` probe showed no leak either way, so test through the real caller.
+
+**A shell reports a child killed by SIGTERM (`zsh: terminated  cmd`), which reads as a crash.**
+zsh and bash say nothing for SIGPIPE (or SIGINT). To stop a parent quietly, `kill -PIPE`, then
+`kill -TERM` if it is still alive, because a parent that inherited SIGPIPE ignored survives the first.
+
 ## Resolving merge conflicts with a regex
 
 **Anchor the markers to whole lines** (`re.M`, `^=======\n`, `^<<<<<<< `, `^>>>>>>> `). An unanchored
@@ -150,7 +161,9 @@ string cannot tell whether an MR exists.
 it merges immediately, unverified, and prints the same MR URL either way. Read `head_pipeline.status` first
 and merge only on `running` (to auto-merge) or `success`; afterwards check `state` together with
 `merge_when_pipeline_succeeds`. Gated by `glab-merge-gate.sh` (PreToolUse), which asks the server for
-`head_pipeline.status` and the MR's merge status (conflicts, needs a rebase) before the merge runs; suite `test-glab-merge-gate.sh`. A branch pushed before its MR existed has a
+`head_pipeline.status` and the MR's merge status (conflicts, needs a rebase) before the merge runs; suite `test-glab-merge-gate.sh`. A merge inside a script file is out of the gate's sight, so it refuses a
+`bash <file>` whose file merges: run the merge as its own command. A running pipeline with `--auto-merge=false`
+is refused too: that merges at once. A branch pushed before its MR existed has a
 `push` pipeline as well as the `merge_request_event` one on the same sha, and only the MR pipeline gates the merge, so
 read `head_pipeline`, not a pipeline list.
 

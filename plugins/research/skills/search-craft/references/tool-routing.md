@@ -320,6 +320,12 @@ pdftotext -layout "$SAVED_PATH" - | grep -n -i -E 'term|term2'
 this is the normal path to their text, and it beats the summarizer anyway — you get the bytes to
 quote instead of a précis of them (`SKILL.md` §12).
 
+## An exact CVE ID the search engine "cannot find" may just be new
+
+Indexes lag publication by hours; a CVE published that morning returned zero from `WebSearch`, which looked like a typo. For any exact ID
+go to the record: `curl https://cveawg.mitre.org/api/cve/<ID>` (the CNA record, with affected versions) or NVD's
+`services.nvd.nist.gov/rest/json/cves/2.0?cveId=<ID>`.
+
 ## `allowed_domains` can silently fall back
 
 Restricting to a single narrow host that has no matching pages returned an **unrestricted** result

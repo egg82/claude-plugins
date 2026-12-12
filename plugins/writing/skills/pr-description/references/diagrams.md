@@ -25,6 +25,7 @@ podman run --rm -v "$dir":/data:Z ghcr.io/mermaid-js/mermaid-cli/mermaid-cli:11.
 it is installed.) Then Read the PNG and check labels, clipping and that it matches the final code.
 
 **Embedding:** GitHub and GitLab both render a ` ```mermaid ` block in descriptions. Use that by
-default; it stays editable and needs no upload. Upload the PNG only when readers mostly see the PR
-somewhere that won't render it (email notifications, some mobile apps). Never send private architecture
+default; it stays editable and needs no upload. Upload the PNG instead when the host doesn't render
+Mermaid, or when readers mostly see the PR somewhere that won't (email notifications, some mobile apps);
+upload mechanics are in `screenshots.md`. Never send private architecture
 to a public diagram-rendering service; render locally.

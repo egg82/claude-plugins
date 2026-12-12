@@ -44,6 +44,7 @@ t 0 "worker with a model"                   '{"tool_name":"Agent","tool_input":{
 t 0 "plugin-qualified worker with a model"  '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"sonnet","subagent_type":"delegation:worker"}}'
 t 0 "Explore is already lean"               '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"haiku","subagent_type":"Explore"}}'
 t 2 "worker still needs a model"            '{"tool_name":"Agent","tool_input":{"prompt":"x","subagent_type":"worker"}}'
+t 2 "worker with opus needs the token"      '{"tool_name":"Agent","tool_input":{"prompt":"x","model":"opus","subagent_type":"worker"}}'
 
 echo "MUST ALLOW — the two deliberate exemptions:"
 t 0 "fork cannot name a model"             '{"tool_name":"Agent","tool_input":{"prompt":"x","subagent_type":"fork"}}'

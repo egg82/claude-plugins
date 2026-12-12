@@ -45,7 +45,7 @@ edit (`references/checks.md`).
 
 | The situation is... | Load |
 |---|---|
-| A mode reported something and you need to judge it | `references/checks.md` |
+| A mode reported something and you need to judge it; changing a check or the A/B harness | `references/checks.md` |
 | Something doesn't obviously fit; extending the scheme this audits — where each kind of fact belongs, and the evidence behind each mechanism | `references/knowledge-organization.md` |
 | First install, or a store that has already drifted into a catch-all | `references/first-run.md` |
 | The `mine-repeat-traps.py` line appeared at SessionStart; deciding where a recurring trap is enforced | `references/repeat-traps.md` |
@@ -74,7 +74,7 @@ python3 memory-ab.py score <config.json>
 
 Configs, trim candidates and run data live in `~/.claude/ab-runs/`, not here — run data is one
 person's prompts, and a skill dir gets copied whole when shared. The docstring carries the config
-format. It spends money (`--max-usd` caps it).
+format. It spends money (`--max-usd` caps it). Incidents behind each rule: `references/checks.md`.
 
 - Each experiment declares its `labels` and its `aligned` label; the judge answers through
   `--json-schema` with one of them, and anything else is tallied as **unscored**, never as a miss.

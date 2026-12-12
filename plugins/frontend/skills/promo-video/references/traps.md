@@ -51,6 +51,22 @@
   the loading wait threw every time and the swallow made it a no-op. Pass real functions,
   and never swallow a wait's error: a timeout may warn, anything else throws.
 - **Resting the cursor on a card or row opens hover popups.** `park()` after clicking tiles.
+- **A site behind SSO needs the owner's session, and the session is a credential.** Have them
+  save the cookie value to a mode-600 file, mount it read-only into the capture container and
+  read it inside the Playwright process (`context.addCookies`), never on argv or in env, since
+  both show in `ps`. Test it with one `curl --config <0600 file>` for a 200 first, printing
+  only the status. Owners paste the bare value without its name, so a format check must not
+  assume `name=value`, or its error message can print the value. Delete the file after
+  the run, and have the owner sign out, since a stateless session outlives the file.
+  `build.sh` takes the mount as `PROMO_CAPTURE_MOUNT` (a path spec, never the value).
+- **Playwright's Chromium ignores `NODE_EXTRA_CA_CERTS` and the OS trust store**, so a site on
+  a private CA fails TLS in the stock image. `ignoreHTTPSErrors` "works" and sends the
+  session cookie to an unverified peer. What worked: a derived image with `libnss3-tools`
+  and the CA bundle imported into `/root/.pki/nssdb` with `certutil`, one cert per
+  `csplit` chunk, skipping the bundle's comment header. Test with the stock image as a
+  control: it fails `ERR_CERT_AUTHORITY_INVALID`, and the derived one reaches the login page.
+  Import the bundle, not the chain the server presents, which trusts whatever answered. Point
+  `PROMO_CAPTURE_IMAGE` at the result.
 - **Zooming into a full-width row crops its label off.** Wide targets want zoom ≤1.15 or a
   `spot` without much zoom.
 - **Captions over the window cover the data.** They straddle the window's bottom edge.

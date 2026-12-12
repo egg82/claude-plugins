@@ -118,6 +118,31 @@ system-level container runtime or kubelet onto the immutable host.
   <image> nvidia-smi -L` as the user. For torch with no container, a uv venv (pip `torch` with its
   CUDA wheels) sees the GPU directly; the host's own Python has none.
 
+- **A rootless build cannot chown to your own UID when it is a large directory-mapped one.** Directory
+  accounts (SSSD with ID mapping) can get UIDs far above 65536, but a rootless build namespace maps only container
+  ID 0 (your host user) and 1-65536. `--build-arg PUID=$(id -u)` or `--mount=...,uid=<real uid>`
+  fails with "potentially insufficient UIDs or GIDs available in user namespace ... invalid argument",
+  and `podman system migrate` does not help (the `/etc/subuid` entry is already right). Pass a small id
+  (`PUID=1000`); where a build-arg repeats, the last occurrence wins.
+
+- **podman builds OCI format by default, which drops `SHELL`, and a missing `--secret` does not fail
+  the build.** `SHELL ["/bin/bash", "-o", "pipefail", "-c"]` is ignored with only a warning, so
+  `pipefail` never applies: build with `--format docker` (or `BUILDAH_FORMAT=docker`). A
+  `--mount=type=secret,id=X` whose `--secret id=X,src=...` was never passed leaves the path absent and
+  the step fails later for an unrelated-looking reason.
+
+- **`docker buildx build` runs under podman, but `--push` and BuildKit's `--cache-from type=registry,ref=...`
+  do not.** Build then `podman push`; `--cache-from` takes a plain image reference and fails with
+  "invalid reference format", only at the end of a long build.
+
+- **`crun: sd-bus call: Interactive authentication required` on `podman run`** means the systemd cgroup
+  manager cannot reach the user's systemd session (seen after the OOM killer hit the user session, and
+  once with plenty of free memory, so do not infer memory pressure). A reboot restores it; meanwhile
+  `podman --cgroup-manager=cgroupfs run ...` works, and a script can set `CONTAINERS_CONF_OVERRIDE` to
+  a file holding `[engine]` / `cgroup_manager = "cgroupfs"`. A container *created* under the systemd
+  manager still will not `podman start`: run a fresh one. The quieter first sign is running containers'
+  `conmon` killed, so a database stops with no shutdown line and clients see refused connections.
+
 - **Postgres bind-mount data directories must be owned by uid 999**, whatever the host user is. The
   failure mode is a misleading `mkdir` error naming a directory that already exists — it's the
   ownership check failing, not creation.

@@ -260,7 +260,8 @@ reading, and print per-file before/after so a column of identical values is visi
 
 **A wait loop that checks for a container with `podman ps` sees none while its image is still being
 pulled**, so "not running" fires before it ever started and the loop exits in seconds. Check the
-`podman run` process (`pgrep -f "podman run --rm --name <n>"`) or the container's own output file
+`podman run` process (`ps -eo pid,args | grep -F "podman run --rm --name <n>" | grep -v grep`; not
+`pgrep -f`, which also matches the wrapper running your own command) or the container's own output file
 instead, and print the count you waited for beside the result.
 
 **`grep -r` does not follow symlinks it meets while recursing** (only `-R` does; command-line
@@ -287,6 +288,11 @@ waiter handed `abc1234` read "none" every 30 s for its whole hour while the same
 full sha found the pipelines at once. **Expand ids before filtering**
 (`git rev-parse --verify "$sha^{commit}"`), and run the waiter once against a pipeline you know has
 finished.
+
+**`ssh host … | grep -v <banner word>` can eat your first line of output.** A login banner with no
+trailing newline is glued to the command's first stdout line, so filtering the banner drops that
+line too: a `PRESENT`/`ABSENT` test printed neither branch. Print a leading `echo` first, or keep
+everything after a marker (`sed -n '/^marker=/,$p'`).
 
 **BSD/macOS `date -j -f` fills every field the format omits from the CURRENT clock.** Ungated: the
 format string cannot say which fields the input lacks. Parsing `"Mon Sep 28 15:53"` gave `:03`

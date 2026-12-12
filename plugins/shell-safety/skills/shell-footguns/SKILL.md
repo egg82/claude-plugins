@@ -57,12 +57,13 @@ announce themselves, so the defence is checking the result rather than the exit 
 ## The catalog — open the file for the situation you are in
 
 - **Writing or sourcing a script, quoting, loops over filenames, reserved variable names, `set -e`,
-  merge-conflict regexes, misleading CLI flags, and zsh traps in `ssh host '...'` bodies** →
+  merge-conflict regexes, misleading CLI flags, handing a TUI `/dev/tty` (junk `]11;rgb:` on screen),
+  stopping a parent without "terminated", and zsh traps in `ssh host '...'` bodies** →
   `references/zsh-and-scripting.md`.
 - **A probe returned zero / a clean result / "alive" and you are about to believe it** — `2>/dev/null`,
   `bfs` timestamps, `grep` with a leading-dash pattern, sudo-side globs, `Restart=` services,
   `~/.local/bin` over ssh, empty JSON payloads, reused `-o` paths, `sort -u` locale, sorted `head`,
-  `nc -zu`, unpaged `ldapsearch`, `node --check`, BSD `date -j`, an API filter given a short sha (a wait loop that
+  `nc -zu`, unpaged `ldapsearch`, `node --check`, BSD `date -j`, `grep -v` of an ssh banner, an API filter given a short sha (a wait loop that
   never returns) → `references/probes-that-lie.md`.
 - **A status check, watcher or wait loop said success (or failure) and you are not sure it is true** —
   `grep -q` under pipefail, formatters (`tail`/`sed`/`tee`) masking status, `$(cmd || fallback)`,

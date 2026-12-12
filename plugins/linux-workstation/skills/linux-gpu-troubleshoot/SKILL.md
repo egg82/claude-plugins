@@ -46,6 +46,10 @@ ls -la /var/log/messages*          # where rsyslog is installed it IS persistent
 - **Correlate against the last update**, since a regression usually bites at the first reboot *after* the
   update, not on update day: `dnf history list` then `dnf history info <id>`; on bootc, the deployment
   list from `bootc status` / `rpm-ostree status`.
+- **Grepping the config for `Storage=persistent` does not prove the journal persists:** journald
+  silently ignores an unrecognised `Storage=` value and falls back, so a misspelled setting looks
+  configured while logging nowhere. Confirm with `journalctl --list-boots` (more than one boot) or
+  `[ -d /var/log/journal ]`.
 - **A noisy service buries the last real events.** Filter the flooders before reading a crash tail
   (`grep -vE 'noisy-daemon|audisp-syslog|irqbalance'`) or you will only see the noise.
 

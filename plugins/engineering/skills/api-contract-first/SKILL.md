@@ -1,6 +1,6 @@
 ---
 name: api-contract-first
-description: "Give an HTTP API a contract a client can turn into typed objects. Use when a route returns bare `dict`/`Any`, near-duplicate schemas disagree on a field, deciding new-endpoint-vs-parameter, a generated client is full of `Object`, adding response models to a shipping API, or naming new fields. NOT auth or transport security."
+description: "Give an HTTP API a contract a client can turn into typed objects. Use when a route returns bare `dict`/`Any`, near-duplicate schemas disagree on a field, deciding new-endpoint-vs-parameter, a generated client is full of `Object`, adding response models to a shipping API, naming new fields, or writing endpoint descriptions. NOT auth or transport security."
 ---
 
 # Contract-first APIs
@@ -223,6 +223,11 @@ Catalogue, incidents and detectors in `references/pydantic-fastapi-traps.md`. Th
   there.
 - **Never enum a set the repo treats as open** — find out first; leave it a string when unsure.
 
+## Endpoint descriptions
+
+What a consumer reads in generated docs must be self-contained: no cross-references to sibling
+endpoints, no build-journal narration of how the endpoint came to be, no shouting.
+
 ## Method in the skill, DECISION in each repo
 
 Do not copy this skill's reasoning into a repo. Each `models.py` keeps the argument **that repo
@@ -263,3 +268,6 @@ every one must iterate a population and assert that population was non-empty:
 - The bundled client reads no field that is not in a model. (Beware the probe: a first cut of this at
   one app used a regex whose lookbehind matched nothing and reported a clean pass on zero samples.
   Control it by asserting the number of *declared* fields the client reads is large.)
+- **Each known outside consumer gets a pinned contract**: the fields it reads, checked against real
+  responses from a seeded database, failing with the consumer's own file:line and "open a consumer
+  change, then update the pin". It is a change detector, not a freeze.

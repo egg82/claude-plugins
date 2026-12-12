@@ -125,7 +125,7 @@ Opinionated memory rules: refuses memory notes that are neither user/feedback no
 
 Move Claude Code config between your own machines, or across a trust boundary as a scrubbed bundle the other side imports by function.
 
-- `claude-config-export` (skill) — package skills, memories and hooks into a scrubbed bundle for another trust domain (work machine, friend, public). Needs: gitleaks for the sweep. Signals: you keep a work and a home setup, or want to share yours.
+- `claude-config-export` (skill) — package skills, memories and hooks into a scrubbed bundle for another trust domain (work machine, friend, public). Needs: gitleaks for the sweep; optionally `config-hygiene`'s `shareable` mode (config-care plugin) for a final pass. Signals: you keep a work and a home setup, or want to share yours.
 - `claude-config-import` (skill) — merge such a bundle into this machine by function rather than duplicating. Needs: a bundle. Signals: you received one.
 - `claude-fleet-sync` (skill) — mirror `~/.claude` across machines you fully control. Needs: ssh to your other hosts. Signals: you use Claude Code on more than one machine and they drift.
 
@@ -188,7 +188,7 @@ change the quoted details to yours.
 - `print-names-not-values` — print names and set/empty/hash for config and secrets, never values. Needs: nothing; `secret-redact` is the backstop. Signals: you dump env, kubeconfig, vault or cloud config in sessions.
 - `assert-scripted-edits` — use Write/Edit rather than Bash for file changes; assert anchors in scripted edits. Needs: nothing. Adapt: overrides auto mode's "prefer Bash for file changes"; delete if you want that. Signals: edits that silently no-op'd or deleted lines.
 - `preserve-before-destroying` — make irreversible steps reversible first; `mv` not `rm`; separate the check from the act. Needs: nothing. Signals: you run destructive commands against live systems.
-- `config-writes-replace` — many config APIs replace rather than merge; read, change one field, write back, re-read and count. Needs: nothing. Signals: you use vault, kubectl apply, az, Graph or similar from Claude.
+- `config-writes-replace` — many config APIs replace rather than merge; read, change one field, write back, re-read and count. Needs: nothing. Signals: you use vault, kubectl apply, cloud CLIs or similar from Claude.
 - `dont-bury-asks-or-answers` — give each ask its own visual anchor and close on the ask. Needs: nothing. Adapt: it records one person's reading pattern; rewrite for yours. Signals: you miss questions Claude buried in prose.
 - `finish-it-dont-hand-back-a-plan` — do not end a turn with "next I'll do X" when X could be done now. Needs: nothing. Signals: you have returned to a session that stopped at a plan.
 - `assume-the-checkout-is-shared` — commit with `--only`, never checkout or stash in a clone you do not own, use worktrees. Needs: git. Signals: several Claude sessions, or you and Claude, in one clone.
@@ -211,7 +211,7 @@ Not imported always; load when relevant (project memory, or paste into a session
 - `subagent-paths-prime-results` — anything handed to a subagent, including output paths, is part of its prompt. Needs: subagents. Signals: transcripts show subagents spawned with descriptive output paths.
 - `ui-copy-not-claude-register` — UI copy should be terse labels, not assistant voice. Needs: nothing. Signals: you build UI with Claude-written strings.
 - `user-discuss-dont-thrash` — on open-ended design questions, converge on one position instead of re-pitching. Needs: nothing. Signals: you have complained about Claude re-searching and re-recommending after every remark.
-- `user-forcing-function-style` — an observation about one operator who runs on automation rather than willpower; confirm it before adopting. Needs: nothing. Signals: manual recurring steps you agreed to and quietly stopped doing.
+- `user-forcing-function-style` — for people who keep recurring steps going through automation rather than reminders: prefer a scheduled or gated mechanism over a manual step. Confirm it fits you before adopting. Needs: nothing. Signals: manual recurring steps you agreed to and quietly stopped doing.
 
 ### rules
 
@@ -245,12 +245,12 @@ rather than a dependency.
 | `claude-fleet-sync` | `skill:cc-tool-vet`, `skill:claude-config-export` | `spawn-model-gate` |
 | `cluster-cert-renew` | `skill:k8s-triage` | - |
 | `cnpg-postgres-ops` | `skill:k8s-resource-sizing`, `skill:k8s-storage-ops`, `skill:k8s-triage` | - |
-| `config-hygiene` | `hook:hygiene-sessionstart`, `hook:memory-bash-write-backstop`, `skill:always-on-prune`, `skill:skill-golf`, `skill:verification-gate`, `stance:knowledge-routing` | `bash-footgun-gate`, `hygiene-sessionstart` |
+| `config-hygiene` | `hook:hygiene-sessionstart`, `hook:memory-bash-write-backstop`, `skill:always-on-prune`, `skill:claude-config-export`, `skill:skill-golf`, `skill:verification-gate`, `stance:knowledge-routing` | `bash-footgun-gate`, `hygiene-sessionstart` |
 | `confluence-kb-docs` | `skill:doc-cold-read`, `skill:repo-readme`, `skill:writing-craft` | - |
 | `doc-cold-read` | `skill:cc-tool-vet`, `skill:confluence-kb-docs`, `skill:repo-readme`, `skill:writing-craft`, `stance:distill-dont-dump` | - |
 | `fanout-craft` | `hook:spawn-model-gate`, `hook:subagent-context-gate`, `hook:subagent-wait-gate`, `skill:agentic-engineering`, `skill:always-on-prune`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:repo-orient`, `skill:repo-vet`, `skill:shell-footguns`, `stance:share-the-host`, `stance:skill-fanout-is-authorized` | `agent-depth-gate`, `bash-footgun-gate`, `spawn-model-gate`, `subagent-context-gate`, `subagent-digest`, `subagent-wait-gate` |
 | `flux-gitops` | `skill:cnpg-postgres-ops`, `skill:k8s-secrets`, `skill:k8s-triage`, `skill:talos-ops` | - |
-| `game-design` | `skill:writing-craft` | - |
+| `game-design` | `skill:agentic-engineering`, `skill:writing-craft` | - |
 | `grafana-dashboards` | `skill:bug-hunt` | - |
 | `headless-render` | `hook:html-render-gate`, `skill:always-on-prune`, `skill:audio-curation`, `skill:bug-hunt`, `skill:grafana-dashboards`, `skill:hunt-sweep`, `skill:pr-description`, `skill:promo-video`, `skill:ui-craft`, `stance:headless-browser-in-a-container` | - |
 | `hunt-sweep` | `skill:bug-hunt` | - |

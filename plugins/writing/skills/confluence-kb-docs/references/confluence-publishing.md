@@ -44,6 +44,13 @@ Atlassian-converter behaviour, not site-specific.
 - `confluence_get_page` returns no ancestors: use REST `GET /rest/api/content/<id>?expand=ancestors` (last entry is the parent).
   `confluence_get_space_page_tree` can fail on a large space with `'<' not supported between instances of 'int' and 'str'`.
 - Order with `confluence_move_page` (`position: above/below/append`); cross-link related pages by `viewpage.action?pageId=` URL in both directions.
+  Moves land asynchronously: fired back to back they scramble the order while each returns success. Move one, poll
+  `child/page?expand=extensions.position` until it shows, then the next.
+- A link check must match both link forms, `viewpage.action?pageId=<id>` and `/spaces/<KEY>/pages/<id>/<title>`; a probe for one reported zero links.
+- **Every save and attachment upload emails the page's watchers.** Iterating on a live page floods them. Send intermediate saves as minor edits
+  (`"minorEdit": true` in the PUT's `version`; a `minorEdit=true` form field on the attachment POST), skip re-uploading unchanged bytes, and
+  leave notifications on for one final save whose version message says what changed.
+- Rewriting many pages: convert markdown to storage yourself and PUT with `version+1`, checking before each PUT that the live version still equals your snapshot.
 - **Write access is not ownership.** Edit a page only if it is in your own area or you created or fully rewrote it; for anyone
   else's page draft the change for its owner.
 

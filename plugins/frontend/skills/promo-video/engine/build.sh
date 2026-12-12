@@ -11,13 +11,18 @@
 # sets the window's shape inside the frame.
 # --reuse skips capturing scenes that already have a render (to iterate on the edit only).
 #
+# Two env vars for a site the stock image cannot reach, set by a project's own wrapper:
+#   PROMO_CAPTURE_IMAGE  a capture image to use instead of the stock one (an internal CA)
+#   PROMO_CAPTURE_MOUNT  one extra podman -v spec, e.g. a session-cookie file read-only. It
+#                        carries a PATH, never the value itself (argv and env both show in `ps`).
+#
 # Frames and renders live in a cache dir, one per output size, not in the project; the
 # final mp4 and a contact sheet of it are written there too, and their paths printed last.
 set -euo pipefail
 ENGINE="$(cd "$(dirname "$0")" && pwd)"
 PROMO="$(cd "$1" && pwd)"; VIDEO=$2; REUSE=${3:-}
 PW_VERSION=1.56.0
-IMAGE=mcr.microsoft.com/playwright:v${PW_VERSION}-noble
+IMAGE=${PROMO_CAPTURE_IMAGE:-mcr.microsoft.com/playwright:v${PW_VERSION}-noble}
 spec="$PROMO/videos/$VIDEO.json"
 field() { python3 -c "import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv[2]); print('' if v is None else (' '.join(map(str,v)) if isinstance(v,list) else str(v).lower() if isinstance(v,bool) else v))" "$spec" "$1"; }
 read -r OW OH <<< "$(field output)"; OW=${OW:-1920}; OH=${OH:-1080}
@@ -56,7 +61,7 @@ done
 for s in "${todo[@]}"; do
   # a live site has slow moments: one retry before giving up on a scene
   for attempt in 1 2; do
-    if podman run --rm -v "$WORK":/w:Z -w /w --ipc=host -e PROMO_OW -e PROMO_OH -e PROMO_VW -e PROMO_VH -e PROMO_SAFE \
+    if podman run --rm -v "$WORK":/w:Z -w /w ${PROMO_CAPTURE_MOUNT:+-v "$PROMO_CAPTURE_MOUNT"} --ipc=host -e PROMO_OW -e PROMO_OH -e PROMO_VW -e PROMO_VH -e PROMO_SAFE \
         "$IMAGE" node capture.mjs "$s"; then break; fi
     [ "$attempt" = 2 ] && { echo "capture failed twice: $s" >&2; exit 1; }
     echo "capture failed: $s, retrying" >&2
