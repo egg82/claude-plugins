@@ -85,10 +85,11 @@ Linux with systemd: a runaway Bash command is killed alone, instead of freezing 
 
 ### research
 
-Web searches that find the answer: query construction, reading a bad result set, and a gate that loads the method first.
+Web searches that find the answer, and surveys that don't bias theirs: query construction, reading a bad result set, a gate that loads the search method first, and survey design from sampling to small-n reporting.
 
 - `search-craft` (skill) — build, diagnose and iterate web search queries; tells whether the query, the index or the question is at fault. Needs: a search tool (WebSearch, SearXNG); `sx.py` and `instance.md` are for a SearXNG setup. Signals: transcripts show WebSearch calls, especially runs of reworded queries.
 - `search-craft-gate` (hook, PreToolUse WebSearch; **blocks the call**) — blocks the first search of a session and the fourth, until `search-craft` has been loaded. Needs: the `search-craft` skill (same plugin). Signals: same as the skill.
+- `survey-design` (skill) — design, word, send and report a survey or feedback form without baking in bias: who to ask (including people who already left), who sends it and how anonymous it really is, question wording, scales and order, pretesting, invites and reminders, and honest small-n reporting (distributions not means, n of N, small-cell suppression, coding free text). Needs: nothing. Signals: you write surveys, polls or feedback forms; you report satisfaction or exit-survey results; you are asked to find out who likes or dislikes something you run.
 
 ### delegation
 
@@ -271,6 +272,7 @@ rather than a dependency.
 | `selfhosted-options` | - | - |
 | `shell-footguns` | `hook:bash-footgun-gate`, `skill:always-on-prune`, `skill:config-hygiene`, `skill:hunt-sweep`, `skill:search-craft`, `skill:verification-gate`, `stance:print-names-not-values`, `stance:route-lessons-yourself`, `stance:shell-gotchas`, `stance:verify-dont-anchor` | `bash-footgun-gate`, `detached-work-gate`, `glab-merge-gate`, `memory-write-gate`, `script-lint`, `secret-redact` |
 | `skill-golf` | `skill:always-on-prune`, `skill:cc-tool-vet`, `skill:config-hygiene` | - |
+| `survey-design` | - | - |
 | `talos-ops` | `skill:cluster-cert-renew`, `skill:k8s-resource-sizing`, `skill:k8s-triage` | - |
 | `ui-craft` | `skill:bug-hunt`, `skill:game-design`, `skill:grafana-dashboards`, `skill:hunt-sweep`, `skill:writing-craft` | - |
 | `verification-gate` | `skill:agentic-engineering`, `skill:api-contract-first`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:search-craft`, `skill:shell-footguns`, `stance:assert-scripted-edits`, `stance:config-writes-replace`, `stance:no-fabricated-certainty`, `stance:verify-dont-anchor` | - |
