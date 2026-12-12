@@ -23,7 +23,7 @@ audits and gate craft: `verification-gate`. (SKILL.md §5 and §6.)
 - **Simulations run nightly, readouts never fail.** One smoke route per PR, the full run on a label;
   very few escaped bugs needed a simulation to catch, while a nightly lane still caught regressions. A nightly
   red is read and queued the next day. Moving a suite there: `verification-gate`'s
-  `references/suite-conformance.md`.
+  `verification-gate/references/suite-conformance.md`.
 - **Property tests from the stated contract** find real bugs (56% of LLM-written reports valid in a
   100-package study). Run a fast profile on every push and a deep one on a schedule.
 - **Prove a suite can fail:** plant a written list of wrong implementations (`MUTANTS.txt`), add directed
@@ -48,8 +48,8 @@ requests. Make speed a gate while the suite still runs in seconds:
   CPU-only body gate this template used to be taught agents to move cost into fixtures, and passed a test waiting
   out a 5 s production timeout. Time in tests comes from an injected clock (`verification-gate` §7).
   Runner noise is real (unchanged tests swung from 1.0 s to 2.8 s between pipelines against a 2 s
-  ceiling), so ceilings get generous headroom over millisecond tests, and a slow test is held with its
-  own measured ceiling.
+  ceiling, so the template's default is 5 s), so ceilings get generous headroom over millisecond tests,
+  and a slow test is held with its own measured ceiling, never answered by switching clocks.
 - **A time ceiling must not fail on one noisy sample, or it breeds flaky tests and rerun-until-green.**
   Speed is a budget, not correctness. A test over its ceiling is timed again once, alone. It fails only
   if it is over again; otherwise it is reported as slow. Most flaky reruns across three repos were this

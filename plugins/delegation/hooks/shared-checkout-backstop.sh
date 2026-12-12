@@ -173,7 +173,7 @@ lines = "\n".join(f"  {r}  is on '{b}'  (default '{d}')" for r, b, d in stray)
 sys.stderr.write(
     "A checkout you do not own is left on a non-default branch:\n%s\n"
     "If this session moved it, put it back (`assume-the-checkout-is-shared`); use "
-    "`git worktree add /tmp/... <branch>` instead. If they were already on that branch, ignore this.\n" % lines
+    "`git worktree add ~/worktrees/... <branch>` instead. If they were already on that branch, ignore this.\n" % lines
 )
 sys.exit(2)
 PY

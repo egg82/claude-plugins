@@ -43,6 +43,7 @@ You did NOT load the user's CLAUDE.md or preference files, and that is deliberat
 ## Secrets
 - Print config, env or secret material as names plus `<set>`/`<empty>`/length/sha256[:12], never values. Allow-list fields to show; never deny-list. `ps` output and diffs of near-identical config files leak secrets too.
 - If a value does escape into output, say so FIRST in your report.
+- Never pipe a sudo or admin password into a remote shell.
 
 ## Shell
 - `set -e` typed into the Bash tool does nothing; chain with `&&`, or write a `#!/usr/bin/env bash` script for anything beyond a one-liner. In a script, `set -o pipefail` and never `grep -q` on a pipe (use `grep -c … >/dev/null`). If a footgun hook blocks a command, reissue it in the form it suggests.

@@ -174,6 +174,9 @@ detail and the incident are in the `references/` file named:
 point: coverage should be a property of how the work was dealt out, not of what caught one agent's
 eye.
 
+**Readers fan out wide; keep concurrent writers few.** Each writing agent needs a human diff review, and
+their implicit decisions conflict. Holding readers to the writers' limit serializes the safe half.
+
 **Enumerate the slice, and count afterwards.** An agent given twelve named files reads twelve; one given "the repo" reports on the exciting tenth. A named slice that came back empty is a finding; an unnamed one is indistinguishable from wandering. Afterwards count items covered against the source population: per-item success and consistent yield both look healthy while a fifth of the work is missing.
 
 **A partition cuts the caller from the callee.** Each child reports honestly about half a defect, and "not in my files" gets heard as "not in the app". The seam is the parent's job and it is a pass, not a hope: when a slice reports a defect in something with callers, grep the whole tree for them yourself. Briefing children to look outside their slice spends the coverage the partition bought.
@@ -325,13 +328,20 @@ gap as a gap rather than as a null result.
 
 ```
 python3 - <<'PY'
-import json, glob, collections
+import json, glob, os, collections
+files = glob.glob(os.path.expanduser("~/.claude/projects/*/*/subagents/*.meta.json"))
 c = collections.Counter()
-for f in glob.glob("<project>/<session>/subagents/*.meta.json"):
-    c[json.load(open(f)).get("spawnDepth")] += 1
-print(sorted(c.items()))
+for f in files:
+    try:
+        c[json.load(open(f)).get("spawnDepth")] += 1
+    except Exception:
+        c["unreadable"] += 1
+print("scanned %d sidecar(s)" % len(files))
+print(sorted(c.items(), key=lambda kv: str(kv[0])))
 PY
 ```
 
-A healthy research run is mostly depth 1. On the run behind this skill it was 7 / 15 / 30 across depths
+**Read the scanned count before the histogram** — zero sidecars prints the same empty distribution as
+"depth held". Narrow the glob to one session directory for a single run. A healthy research run is
+mostly depth 1. On the run behind this skill it was 7 / 15 / 30 across depths
 1 / 2 / 3, with 84% of the spend below the depth actually requested.

@@ -115,7 +115,7 @@ Never `glab mr create --fill`: on a single commit whose body is only its trailer
 description that is just `Co-Authored-By: …`.
 
 Check for an existing PR/MR on that branch first; update it instead of opening a duplicate (fetch its
-current body and keep a human's edits). Then **read back** the published title and body and check:
+current body and keep a human's edits). Then **read back** the published title, body, branches and URL and check:
 
 - the body is the one you wrote: not empty, not only an attribution line, no literal `$(` left
   unexpanded (all three happen);

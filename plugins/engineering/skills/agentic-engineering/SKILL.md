@@ -1,6 +1,6 @@
 ---
 name: agentic-engineering
-description: "How to keep an agent-written codebase well-designed — structural gates, held ledgers, decoupling, a fit pass before new systems, LLM behaviour kept in code. Use when starting or restructuring an agent-built app, a god object or file, adding tests to untested code, writing a repo's CLAUDE.md or engineering doc, an agent loosened a threshold, setting up a repo's queue on GitLab/GitHub issues and boards, or asked how to do agentic / vibe-coded development well."
+description: "How to keep an agent-written codebase well-designed — structural gates, held ledgers, decoupling, a fit pass before new systems, LLM behaviour kept in code. Use when designing, starting or restructuring an agent-built app (design comes before gates), a god object, file or function, adding tests to untested code, writing a repo's engineering doc or CLAUDE.md, setting up or moving a repo's queue onto GitLab/GitHub issues, labels and boards, an agent loosened a threshold, or asked how to do agentic / vibe-coded development well."
 ---
 
 # Agentic engineering
@@ -17,6 +17,7 @@ checks hold. Evidence and citations: `references/evidence.md`. Case files: `refe
 
 | Situation | Load |
 |---|---|
+| Designing a new app or a major new part, before the first gate or test; reviewing a design for gaps; a design pivot after code is pinned | `references/design.md` |
 | Repo already breaks a size/type/boundary rule; two branches conflict on a ledger; a count or check is being raised or loosened | `references/held-ledgers.md` |
 | Splitting a god file; writing `docs/systems.md`; layering or citation gate; commenting rule | `references/structure.md` |
 | Fit pass found a candidate pattern; decoupling a shared system | `references/patterns.md` |

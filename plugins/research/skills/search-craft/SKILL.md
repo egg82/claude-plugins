@@ -76,7 +76,7 @@ source written for a different role than yours. *(`references/orientation.md`)*
 ## 2. Aim at what is certainly documented
 
 When the attribute you want is rarely written down, **add** one that always is, never substitute. If you can
-only DESCRIBE the thing, search where it was USED (12 description queries failed in ~40 min; one usage detail
+only DESCRIBE the thing, search where it was USED, and ask the requester for usage context, not a better description (12 description queries failed in ~40 min; one usage detail
 bounded it to 298 threads). Restate the ask and diff it against the original to catch a mis-parsed term of art
 (an ordinary word with a technical meaning). No term of art: find a taxonomy first. *(`references/orientation.md`)*
 

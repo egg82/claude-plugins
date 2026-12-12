@@ -39,6 +39,9 @@ still mapped and deleting the attachment risks corruption.
   `currentPrimary` to change and retry once. A switchover that never reaches "healthy" is worth reading:
   one sat at "Switchover in progress" because the demoted primary must archive its WAL first and that
   cluster's archiving had been failing for days.
+  The operator also switches over by itself once the primary's node is cordoned (reason "primary
+  instance was running on unschedulable node"), so a scripted promote right after the cordon can
+  report "already the primary". Harmless.
 
 **Never put a "PGs active+clean" gate between drain and uncordon.** The drained node's own
 OSD cannot run while it is cordoned, so the gate can never pass — it holds the cordon, and

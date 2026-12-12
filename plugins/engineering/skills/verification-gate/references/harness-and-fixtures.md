@@ -43,12 +43,15 @@ the single most reliable way to ship a green suite over a real bug.
   failures a stub cannot produce, like a truncated body with a lying `Content-Length`.
 - **Shape fixtures like reality, with decoys.** A one-key JSON object shaped to fit
   your parser proves nothing; a realistic body with sibling `_name` keys catches a
-  loose parser.
+  loose parser. Reality means a real upstream row pulled read-only and copied, never a shape
+  written from the code under test: fixtures said `{name, value}`, production sent
+  `{field: <id>, value}`, and a feature that had never once worked passed every test.
 - **Assert against the committed artifact**, at least once. A suite whose every
   fixture used `indent=2` passed while the real file was compact.
 - **A subprocess and its config are part of the artifact, and no import-level check sees either.**
   Enumerate the binaries the code shells out to and assert them in the built image, remember a
-  binary's own TLS/auth config is separate from the parent's, and run the deployed artifact's real
+  binary's own TLS/auth config is separate from the parent's (`git` reads `GIT_SSL_CAINFO`, not
+  `SSL_CERT_FILE`), and run the deployed artifact's real
   code path once, read-only, in the real environment. (Incident: `controls-that-lie.md`.)
 - **Put the absent case in the fixture builder's DEFAULTS.** A fixture is an act of completion, so
   null/missing/unknown values, which dominate real data, are the ones no fixture exercises; one

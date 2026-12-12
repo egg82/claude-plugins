@@ -84,7 +84,12 @@ Google at first). Per-test timeouts are thread-based, since about 1 in 10 mutant
    Quote the owner's words, with the date, in the decisions doc the change updates: a PR line
    saying "approved" is the agent's claim, not a record. When a job's timeout becomes its budget, drop retries on timeout (GitLab's
    `retry: when: stuck_or_timeout_failure`), or a budget breach runs three times before it shows.
-8. **Runner pinning and caches**, measured before and after.
+8. **Runner pinning and caches**, measured before and after. On a Kubernetes runner the node is the
+   runner: record it per job (the log's "running on the node" line) before reading a time. The scheduler
+   scores by requests, so the node with the most unrequested memory takes job pods first and can be among
+   the busiest by actual CPU. Pressure metrics showing no stall inside the pod point below the guest,
+   where a VM can report zero steal regardless. Raising a runner's `concurrent` cuts queueing but puts
+   more jobs on the same node.
 9. **Parallel workers** (pytest-xdist and kin), when the suite is many small tests and no single one is slow.
    Give each worker its own database. Keep `-n` out of `addopts`, because a mutation runner that counts
    exit 1 as a kill reads xdist's exit 2 wrongly. Workers make a per-test ceiling measure CPU contention: on

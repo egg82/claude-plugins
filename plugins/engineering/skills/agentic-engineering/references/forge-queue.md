@@ -6,6 +6,15 @@ section below. Use the layout below **unless the repo already has a working layo
 status field people use): then follow that one and don't add a second. "Working" means in use: open
 issues carry its labels, or its board has cards. An unused label set counts as nothing.
 
+**Agent findings are not work where the tracker is the record of scoped work.** Where the
+tracker is the agreed record of what the team has committed to build, an issue appearing there is a
+commitment. An agent's findings are unscoped candidates, so never
+file them into that tracker in bulk. Give them their own forge board in the layout below, as a
+findings queue the agents work, kept apart from the tracker; a person promotes an item into the
+tracker once it is scoped. Don't fall back to `open-work.md` to keep them out of sight: a file has no
+states or links, and agents forget to update it. Ask who authorises work in a repo before moving its
+queue.
+
 ## GitLab
 
 Scoped labels (`::`), so an issue holds exactly one state. Three families, every issue carrying one of each:
@@ -44,7 +53,7 @@ share the namespace), in its built-in **Status** field; labels carry area and ty
 |---|---|
 | `workflow::ready` / `in progress` / `blocked` | Status: **Ready**, **In progress**, **Blocked**, **Done** |
 | `area::<part>` | label `area: <part>` |
-| `type::bug` / `feature` / `chore` / `docs` | labels `type: bug` etc., same colours |
+| `type::bug` / `feature` / `chore` / `docs` | labels `type: bug` etc., same colours; or the organization's issue types where it has them |
 | board "Work" | project "`<Repo>: Work`", linked to the repo, board layout grouped by Status |
 | a checklist across steps | sub-issues (`addSubIssue`) |
 | "Closes #n" | the same keywords, in the PR description |
@@ -79,6 +88,8 @@ gh api graphql -f query='mutation($v:ID!){updateProjectV2View(input:{viewId:$v,n
   blocked issue a closing **Blocked on:** line naming what it waits for. Work that adds a new kind of
   thing carries a **Fits into:** line naming what it extends.
 - Design rules stay in `docs/decisions.md`; an issue links to the section rather than restating it.
+- Issue types (`gh issue create --type`) are defined per organization, not per repo. Use them only if
+  the organization already has them; the standard doesn't depend on them.
 - **Before filing an issue for a new ask, search the open issues' bodies for its key terms** (`gh issue list --search
   "<term> in:body"`, several terms). An issue moved from a queue file often holds the ask as a numbered sub-bullet of
   a bigger item, with its design already decided: one feature was filed and briefed again while an open issue already

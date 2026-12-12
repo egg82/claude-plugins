@@ -43,6 +43,20 @@ something, treat that as a factual claim about this environment and check it lik
 first, ask the person who runs the environment. The cost of not checking is not a bad merge; it is an agent acting on the
 advice later, against something that works.
 
+### When the source is a published mirror, not a bundle
+The other side may publish its config as a scrubbed git repo (record the source and the last commit
+ported in your own instance notes, beside the skill). **Port its commits, never diff its tree against
+yours.** A tree diff mixes three things you cannot separate: the publisher's real edits, this side's
+own edits, and the scrub's rewording, which touches nearly every file and never goes away. The repo's
+own history holds the scrub constant, so `git log -p <last-ported>..HEAD` is the publisher's changes
+alone, each with a commit message that already states its intent. Port each one as a hunk onto the
+local file by §2, then record the new HEAD as last-ported.
+
+Two exceptions have no history to port against, so reconcile them whole, by §2 and §3: items with no
+local counterpart, and **every shared item on the first pull** from a mirror. For that first pass,
+classify each differing hunk as substance or rewording before porting anything; most of the diff will
+be the scrub, and some of it will be this side being ahead.
+
 ## 2. Reconcile by function, not by filename (the core)
 Match each incoming skill/memory to your existing ones by **what it does** — read the frontmatter
 `description:` / `MEMORY.md` hooks, not the slug. Names differ across environments, so filename

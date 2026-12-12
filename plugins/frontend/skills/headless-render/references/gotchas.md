@@ -39,6 +39,8 @@
   **Not a `<script src>`:** that blocks *parsing*, and a page's own `defer`red script therefore runs
   *after* the delay rather than during it, leaving its fetch in flight exactly as before. An image does
   not block parsing but `load` still waits for it, which puts the delay on the correct side.
+  **Nor a `<link rel=stylesheet>`:** a pending sheet blocks script *execution*, so it delays the very
+  fetches the delay was meant to wait for, and the shot shows a "loading" state over an empty table.
   **Serve it from a THREADED server, or the sleep starves the fetch you are waiting for.**
   `python3 -m http.server` and a bare `socketserver.TCPServer` are single-threaded, so a handler that
   sleeps 6s blocks the data request behind it — and you photograph the pre-fetch page for a third
@@ -113,6 +115,11 @@
   pass of theorising about hit targets. Generalises past canvases — any framework that synthesises
   its own click from pointer events (map libraries, charting libraries, custom widgets) has this
   ambiguity, and the duplicate listener resolves it.
+- **For a component that only appears after a click (an expanded row, a disclosure) when injected clicks
+  will not do, build a harness page that calls the app's OWN renderers** with payloads `curl`ed verbatim
+  from the running API and inlined. Not a rewritten copy of the page: the stylesheet and markup are the
+  real ones, and only the click, the one thing the shutter cannot perform, is replaced. It found four
+  defects in one pass that every assertion had passed.
 - **A scene becomes pickable LATER than it becomes visible, and "later" grows as you add
   layers — so a fixed frame or time gate that was late enough stops being late enough.**
   A textured marker (a billboard, a sprite) is not hit-testable until its texture reaches the

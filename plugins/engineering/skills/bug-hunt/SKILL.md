@@ -168,7 +168,9 @@ fuzz pass over public entrypoints** pays for itself where the contract is "hosti
 error": mutate a valid input (flip a byte, truncate, extend, oversize a length field) and assert only documented
 failures escape. An hour of scaffolding to upgrade *one* honestly-labelled code-reading finding is a bad trade; build it when a
 subsystem's worth of findings waits on it. Anything needing a real service gets a throwaway with no real credentials
-or data.
+or data. **A live instance is the strongest filter** (a throwaway VM, a spare host): put it in the state the finding
+assumes first -- a half-provisioned box's cascade masquerades as findings -- and watch for `ignore_errors` / `|| true`
+reporting success over real failures (itself a rich vein).
 
 Capture the actual output -- the log line, the wrong value, the trace; a maintainer who sees their own program arguing
 against them stops arguing. Keep the repro minimal. When you genuinely can't execute something,

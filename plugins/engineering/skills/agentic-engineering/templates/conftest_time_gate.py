@@ -20,9 +20,10 @@ first test to use it differs from run to run, so charging that test is random. I
 teardown still lands on the last user; keep shared teardowns cheap. The CI job's timeout
 bounds the total.
 
-Set the ceilings from a measurement plus generous headroom: unit tests take milliseconds,
-so a second or two catches every real wait without crying wolf on a slow runner. Adopting it
-into an existing suite, add a non-failing readout of every test over half the ceiling, as the
+Set the ceilings from a measurement plus generous headroom. The default is 5.0 because 2.0
+cried wolf on shared CI runners, where unchanged tests more than doubled between runs and a
+sub-second test could cross 2 s on a busy node. 5 s still catches a test waiting out a connect or lock timeout.
+Adopting it into an existing suite, add a non-failing readout of every test over half the ceiling, as the
 gate charges it (pytest's --durations include shared-fixture setup the gate subtracts), seed HELD
 from that readout over several CI runs, and watch main's next few runs before calling it done:
 one run under-holds, and a ceiling flaking on main skips the release. Never raise one to let
@@ -39,7 +40,7 @@ import time
 import pytest
 from _pytest.runner import runtestprotocol
 
-CEILING_S = float(os.environ.get("TEST_CEILING_S", "2.0"))
+CEILING_S = float(os.environ.get("TEST_CEILING_S", "5.0"))
 FIXTURE_CEILING_S = float(os.environ.get("FIXTURE_CEILING_S", "10.0"))
 HELD: dict[str, float] = {}  # node id -> its own ceiling in seconds
 HELD_FIXTURES: dict[str, float] = {}  # fixture name -> its own ceiling in seconds
@@ -181,9 +182,10 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
 # def test_a_slow_shared_fixture_is_slow():
 #     assert time_gate.fixture_too_slow("tree", time_gate.FIXTURE_CEILING_S + 0.01)
 # def test_a_held_test_is_bounded_by_its_own_ceiling(monkeypatch):
-#     monkeypatch.setitem(time_gate.HELD, "tests/x.py::t", 5.0)
-#     assert not time_gate.too_slow("tests/x.py::t", 4.9)
-#     assert time_gate.too_slow("tests/x.py::t", 5.01)
+#     held = time_gate.CEILING_S + 3.0   # never a literal: one equal to CEILING_S can't fail
+#     monkeypatch.setitem(time_gate.HELD, "tests/x.py::t", held)
+#     assert not time_gate.too_slow("tests/x.py::t", held - 0.1)
+#     assert time_gate.too_slow("tests/x.py::t", held + 0.01)
 #
 # And one end-to-end control, run once by hand. Serially it must report 3 errors (the
 # third is the last case below):
@@ -210,7 +212,18 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
 #         pass
 #     def test_slow_after_the_shared_fixture(tree):   # must ALSO error at teardown
 #         time.sleep(0.3)
-# The last case catches bookkeeping bugs in the subtraction, which first-item controls miss.
+#     @pytest.fixture(scope="session")
+#     def shared_ok():                                 # over the test ceiling, under 0.2
+#         time.sleep(0.15)
+#         return 1
+#     def test_first_user_of_a_shared_fixture(shared_ok):   # must PASS
+#         pass
+# test_slow_after_the_shared_fixture catches bookkeeping bugs in the subtraction, which
+# first-item controls miss. test_first_user_of_a_shared_fixture is the only case that fails
+# when the subtraction is gone: `tree` errors on its own ceiling either way, so a suite-wide
+# ceiling that happens to catch the control fixture can make that mutant look killed.
+# Run these controls from a module-scoped fixture of tests/test_time_gate.py (subprocess,
+# outcomes parsed from `-rA`) so CI runs them.
 # None of these reaches the nesting guard in `Shared`; a second run does. Add to the file a
 # session fixture `inner` (sleep 0.15), a session fixture `outer(request)` that calls
 # `request.getfixturevalue("inner")` then sleeps 0.15, a function fixture `fair` (sleep 0.2) and

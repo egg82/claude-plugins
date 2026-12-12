@@ -40,6 +40,9 @@ exceptions. This is the method underneath it.
 - **A tiny CPU limit plus a liveness probe is a kill switch.** A 10m limit starved a job's startup
   until the probe (5s delay + 3 × 20s) killed it at exactly 65 s, about every other run — a failure
   that looks like flakiness. Duration-equals-probe-arithmetic is the tell.
+- **Never put a CPU limit on rook-ceph daemons.** Throttling OSDs throttles recovery and backfill, and a
+  single-node or degraded cluster is almost always recovering. Remove any CPU limits from the CephCluster CR's `resources`; lower the
+  ceph CPU *requests* if you must.
 - **Guaranteed QoS (request == limit)** for anything whose kill is costly — databases especially
   (CloudNativePG recommends it). Burstable (limit > request) for things with real variance.
 

@@ -13,6 +13,13 @@ full on every session because imports expand inline rather than deferring. It al
 project's `MEMORY.md` index as a third resident term (kept out of the pref-body total the ratchet
 compares) and warns at 80% of the caps beyond which MEMORY.md silently stops loading (25KB / 200 lines).
 
+The growth ratchet reads the newest `{"type":"baseline"}` record in `always-on-prune/prune-log.jsonl`
+(falling back to `baseline.txt`) and flags pref bodies more than 2,000B past `bytes`, and skill
+descriptions more than 2,000B past `roster`. A baseline without a `roster` value is reported as
+description growth unwatched, never as clean: over the listing budget the harness drops
+descriptions from the least-used skills, so one bloated description costs *other* skills their
+triggering.
+
 A fat index is a *symptom*; the cause is facts being written to project memory that have an owner
 elsewhere. Don't compact the hooks to buy room — that only shortens the prose and, on a synced
 fleet, makes each host rewrite them differently into a whole-file divergence. Move the entries out
@@ -50,6 +57,11 @@ investigation, a "validated on <date>", or an item count from one run is a *find
 a companion data file beside the skill — the way a curation skill ships `config.json` next to its
 `SKILL.md`. Public IPs are scored double: they are both the most stale-prone and the thing you
 least want to hand out.
+
+It also parses each frontmatter with a strict YAML parser and flags one it rejects (an unquoted `: `
+inside a description went unnoticed in four skills at once — the harness tolerates it, other readers
+may not) and any description over 1,024 characters, which crowds other skills out of the size-capped
+listing. Without PyYAML it says UNCHECKED rather than clean.
 
 ## `probes`
 
@@ -129,6 +141,20 @@ heading count.
 Median wrap is the *corroborating* column, which is where a heuristic belongs: a block whose width
 matches its neighbour rather than its own section was written elsewhere. `numbering` catches the
 resulting number collision; neither catches the orphan on its own.
+
+## `memory-ab.py` — the incidents behind its arms
+
+- On one prompt the placebo arm scored identically to the real memory, which against the control alone
+  would have read as a clean win; the effect was "any extra instructions", not the memory.
+- The first smoke test scored a perfect false positive because the control arm had filesystem access
+  and went and read the memory it was supposed to lack.
+- The first version of the trim-validation verdict conflated "cannot referee" with "worse" and reported
+  "effect LOST" for a candidate that had scored better than the original.
+- An earlier free-text judge parsed the first "Answer <LABEL>" out of the rubric, and a hyphenated label
+  (`COLD-AWARE` read as `COLD`) scored every hit as a miss.
+- Generic probes hit ceilings and measured the prompt instead of the rule; situated ones had headroom.
+- A real memory pressed into service as a placebo turned out to be relevant, quietly converting the
+  control into a second treatment arm.
 
 ## Writing a check: a mention is not a use
 

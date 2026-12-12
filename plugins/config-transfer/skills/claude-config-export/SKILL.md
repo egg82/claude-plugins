@@ -34,6 +34,11 @@ silently ships whatever you left out — the omission is invisible because nothi
 dropped this way can stay documented in four places and only a cold read catches it. Iterate the real
 directory, and afterwards `diff` the source listing against the bundle's.
 
+**When the far side publishes its config (a mirror repo), scope against the mirror, not against your
+last bundle.** Diff each installed item against its mirror counterpart file by file. The question per
+item is then "does ours carry substance theirs lacks?", and a hunk you sent before that is still
+absent from the mirror was seen and declined: don't re-send it unless it fixes a bug.
+
 ## 2. Classify each item (the judgment)
 Sort every skill and memory into one of these. When unsure whether something is portable, ask what a
 stranger in the *other* environment gains from it — if the answer is "nothing without this specific
@@ -82,6 +87,9 @@ must be **all text**: never ship a compiled binary (a `.pyc` built from pre-scru
 real hostnames in its string table). Don't ship the source `MEMORY.md` index — the recipient maintains
 their own.
 
+**Name a hunk after its TARGET on the far side, never after the local item it came from.** A filename
+like `<internal-tool>--trap.md` ships the internal tool's name past every content sweep.
+
 ## 5. Verify with the sweep (the gate — do NOT skip)
 Run the bundled script against the finished bundle:
 ```
@@ -90,7 +98,9 @@ Run the bundled script against the finished bundle:
 The env-patterns and allowlist files are your own, kept in `~/.claude/local/claude-config-export/`.
 Put YOUR environment's tokens in the env-patterns file — hostnames, domains, organisation/client names,
 internal tool + script names, usernames, and your own names. That's where the real hits are; the
-script's built-ins (secrets, private IPs, emails, home paths) are only a floor. For marked data,
+script's built-ins (secrets, private IPs, emails, home paths) are only a floor. Write naming
+conventions as SHAPES (`\b(app|db)[0-9]{2,3}\b`), not only the literal hosts you have seen: a
+literal list passes the machine nobody listed. For marked data,
 add `MARKINGS=<file>` (your organisation's document markings, matched case-sensitively). The gate also **fails on any binary file** in
 the bundle. **Sweep twice**: a first pass for hosts/IPs, then a second for product/tool/script names
 — residue hides in *illustrative examples* (a lesson generalized in the body still name-drops the real
@@ -101,6 +111,9 @@ skill legitimately cites) go in the allowlist.
 Before excluding an item over a hit, say what the matched token actually identifies and who it
 exposes — a whole skill can be withheld for "naming an individual" who was the exporter themselves.
 
+When a hit leads to an exclusion, **write down the SUBJECT of the hit, not just the verdict** (which
+token, which file, whose) and re-read it before withholding the same item again; a recorded verdict
+stops being re-derived, and a wrong premise copied into several places makes every review agree.
 **On a repeat bundle, inherit the previous one's scrubbed copies.** Keep the last shipped bundle on
 disk, reuse the copies that still correspond to current content, and re-scrub only what moved on.
 It also preserves the previous round's cold-read fixes, which a fresh copy silently discards.
@@ -112,13 +125,16 @@ same version number). `freshness-gate.py` decides it instead, by hash: the sourc
 staged copy, re-scrub, then `freshness-gate.py record <bundle> <source> <bundle-path>` to re-pin it);
 no record is **unknown** and fails too. `scrub-sweep.sh` runs it, so a clean scrub also means a current
 one. A base bundle staged before `MANIFEST.json` existed comes back all-unknown: re-stage, or `record`
-each file once you have checked its staged copy against the current source.
+each file once you have checked its staged copy against the current source. `record` without that
+check is how a stale copy gets marked fresh, and the hash cannot see a scrub that removed something
+load-bearing — step 5b's lenses own that.
 
 **Re-copying from the source undoes the scrub — every time.** If you update a bundled file by
 copying the local original over it, you reintroduce every token you generalized, silently. Either
 re-generalize after any re-copy, or edit the bundle copy directly and never re-copy. **Always re-run
 the sweep after touching the bundle at all**, not just once at the end — it is the only thing that
-catches this.
+catches this. Then run `config-hygiene`'s `hygiene.py shareable --share-root <bundle> --names <names>`:
+it catches pronoun wreckage and whole-word names the token sweep does not.
 
 The failure modes behind each of these rules are in `references/incidents.md`. Read `references/sweep-internals.md` when a
 gate result surprises you, before editing the scripts or allowlist, or before re-implementing the allowlist re-test
@@ -129,7 +145,9 @@ The sweep only catches *known tokens*. It cannot catch **semantic leaks**: an an
 fingerprints the person or employer without a keyword, a named-but-unlisted internal project, a
 distinctive infra combination, or a lesson quietly gutted by over-scrubbing. Delegate one or more
 **cold** agents (fresh context — do NOT prime them that it's "already clean"; that invites a
-rubber-stamp) over the finished bundle, each with a distinct hostile lens:
+rubber-stamp) over the finished bundle, each with a distinct hostile lens, run **separately**. Freeze
+the target first (a snapshot or copy): auditing while you keep editing shifts line numbers and
+resurfaces findings you already fixed.
 - **residual identifying/sensitive data** — read as an adversary trying to fingerprint the origin
   environment/person/employer from what's left;
 - **generalization quality** — did scrubbing break coherence, orphan a reference, or leave a note too
