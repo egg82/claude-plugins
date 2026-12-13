@@ -18,6 +18,10 @@ the zsh way there. Send remote work as `ssh host 'bash -s' < script.sh` or `ssh 
   `git worktree add` once let the next `cd` fail and the rest ran in the main clone.
 - **Detaching (`nohup`/`setsid`) needs a waiter armed in the same turn** (`run_in_background` poll or `Monitor`);
   then verify the job did one iteration of real work, not that it is "running". `detached-work-gate.sh` nudges at Stop.
+- **Under herdr ([[herdr-peer-sessions]]), `SSH_AUTH_SOCK` can point at a herdr socket with no agent behind it**
+  (`ssh-add -l`: "Error connecting to agent"), so git over ssh fails with `Permission denied (publickey)`. Point it at
+  your real agent's socket in the same command as the push (gnome-keyring 40: `/run/user/$(id -u)/keyring/ssh`), and
+  check with `ssh-add -l`.
 
 `bash-footgun-gate.sh` blocks the silent traps; `script-lint.sh` advises on `*.sh` files written with Write/Edit
 only. **Load `shell-footguns` when writing a script, when a result looks wrong, or before adding a gate rule** —
