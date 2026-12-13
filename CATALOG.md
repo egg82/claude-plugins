@@ -322,7 +322,7 @@ rather than a dependency.
 | `finish-it-dont-hand-back-a-plan` | - |
 | `ground-claims-with-a-cold-agent` | `stance:subagent-paths-prime-results` |
 | `headless-browser-in-a-container` | `skill:config-hygiene` |
-| `herdr-peer-sessions` | `stance:finish-it-dont-hand-back-a-plan`, `stance:share-the-host` |
+| `herdr-peer-sessions` | `stance:finish-it-dont-hand-back-a-plan`, `stance:share-the-host`, `stance:shell-gotchas` |
 | `hesitation-means-check-the-framing` | - |
 | `home-dir-layout` | - |
 | `issue-writing-style` | `skill:bug-hunt` |

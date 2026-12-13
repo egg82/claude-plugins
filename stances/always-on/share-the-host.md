@@ -13,6 +13,12 @@ message it before you start and say when you're done. Never message an idle one:
 context limit linger in the list, and a message wakes them on a stale context. Otherwise just go: a check, not a
 ritual, and no standing pairwise agreement replaces it.
 
+**With the `memory-guard` plugin active (`grep claude-call /proc/self/cgroup`), a Bash command that fails with exit
+137 hit a memory cap, not a host OOM:** every Bash call runs in its own scope capped (by default) at half the RAM,
+all of them under `claude.slice` at 80%. If the command itself grew, shrink it or run its parts one at a time; if
+other sessions' commands were running too, the shared slice may be what ran out (`free -g`, `ListAgents`). Don't
+retry it as is. Containers escape the cap unless started with `--cgroup-parent=claude.slice`.
+
 **A CI job that times out on some runs and not others** may be on the slower runner nodes; pin a long job to the
 fast ones if your runner setup allows it. What counts as heavy and who to tell: `fanout-craft`'s
 `references/shared-resources.md`. Cluster-side sizing: [[size-test-workloads-to-node]]. Relates to
