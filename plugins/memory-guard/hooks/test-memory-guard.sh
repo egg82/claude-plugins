@@ -81,13 +81,16 @@ mkdir -p "$tmp/fakebus"; printf '#!/bin/sh\nexit 0\n' > "$tmp/fakebus/busctl"; c
 refused "move that never lands: probe refuses, writes nothing" "cannot move processes" PATH="$tmp/fakebus:$PATH"
 
 # --- the real thing ---
-out=$(run_start "$tmp/env" CLAUDE_MEMORY_GUARD_CALL=200M CLAUDE_MEMORY_GUARD_TOTAL=300M CLAUDE_MEMORY_GUARD_HIGH=280M CLAUDE_MEMORY_GUARD_SWAP=0 2>&1); rc=$?
+out=$(run_start "$tmp/env" CLAUDE_MEMORY_GUARD_CALL=200M CLAUDE_MEMORY_GUARD_TOTAL=300M CLAUDE_MEMORY_GUARD_SWAP=0 2>&1); rc=$?
 check "session start: silent, env file carries the per-call cap" \
   '[ "$rc" = 0 ] && [ -z "$out" ] && grep -cx "MEMORY_GUARD_CALL_MAX=209715200" "$tmp/env" >/dev/null' "rc=$rc out=$out env=$(cat "$tmp/env")"
 max=$(systemctl --user show "$prefix.slice" -p MemoryMax --value)
 check "slice cap set before the slice exists" '[ "$max" = 314572800 ]' "$max"
+# A HIGH below MAX with no swap to reclaim into stalls tool calls in D state instead of killing one.
+high=$(systemctl --user show "$prefix.slice" -p MemoryHigh --value)
+check "HIGH defaults to the slice's MAX (no throttle band)" '[ "$high" = "$max" ]' "high=$high max=$max"
 
-# 250M is over the 200M per-call cap and under the slice's 280M/300M, so only the per-call cap can kill it.
+# 250M is over the 200M per-call cap and under the slice's 300M, so only the per-call cap can kill it.
 hog='python3 -c "b=b\"x\"*(250*1024*1024); print(\"survived\")"'
 for sh in "${shells[@]}"; do
   out=$($sh -c ". '$tmp/env'; cut -d: -f3 /proc/self/cgroup; cd /; $hog; echo exit=\$? pwd=\$PWD" 2>&1)
@@ -101,7 +104,7 @@ check "sourced twice: the second source does not move it again" '[ "$out" = same
 
 # The env file survives the hook directory going away (a plugin update mid-session).
 cp -r "$dir" "$tmp/hooks-copy"
-run_start "$tmp/env2" CLAUDE_MEMORY_GUARD_CALL=200M CLAUDE_MEMORY_GUARD_TOTAL=300M CLAUDE_MEMORY_GUARD_HIGH=280M CLAUDE_MEMORY_GUARD_SWAP=0 >/dev/null 2>&1
+run_start "$tmp/env2" CLAUDE_MEMORY_GUARD_CALL=200M CLAUDE_MEMORY_GUARD_TOTAL=300M CLAUDE_MEMORY_GUARD_SWAP=0 >/dev/null 2>&1
 sed -i "s#$dir#$tmp/hooks-copy#g" "$tmp/env2"
 rm -rf "$tmp/hooks-copy"
 out=$(bash -c ". '$tmp/env2'; echo ran" 2>&1)
