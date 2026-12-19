@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sandboxed-HOME test of stances/install.sh: never overwrites, never duplicates an import.
+#   bash stances/test-install.sh [path/to/install.sh]   (default: the install.sh beside this file)
 set -u
-inst="$1"; H="$(mktemp -d)"; mkdir -p "$H/.claude/memory"
+inst="${1:-$(dirname "${BASH_SOURCE[0]}")/install.sh}"; H="$(mktemp -d)"; mkdir -p "$H/.claude/memory"
 echo keep > "$H/.claude/memory/prefer-subtraction.md"
 echo '@~/.claude/memory/verify-dont-anchor.md' > "$H/.claude/CLAUDE.md"
 fail=0; ck() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }

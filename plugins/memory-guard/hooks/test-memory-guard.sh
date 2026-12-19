@@ -4,6 +4,11 @@
 # without one, only the fail-open cases run.
 #   bash test-memory-guard.sh [dir-holding-the-hooks]
 set -uo pipefail
+# The scope tests need a shell memory-guard hasn't moved yet, and a guarded Claude session's has been:
+# start again in a scope of our own, still under the slice's ceiling.
+if [[ "$(< /proc/self/cgroup)" == */claude-call-*.scope ]] && command -v systemd-run >/dev/null; then
+  exec systemd-run --user --scope --quiet --slice=claude.slice bash "$0" "$@"
+fi
 dir=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}
 start=$dir/memory-guard-sessionstart.sh
 call=$dir/memory-guard-call.sh

@@ -1,6 +1,7 @@
 ---
 name: spend-the-weekly-pool
 description: The user's subscription is flat-rate; aim to use ~100% of the weekly pool by the reset rather than conserving it.
+compatibility: claude-code
 metadata:
   type: feedback
   check: "n/a — a standing preference about spending, with no live system to probe"

@@ -1,6 +1,6 @@
 {
   "name": "research",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Web searches that find the answer, and surveys that don't bias theirs: query construction, reading a bad result set, a gate that loads the search method first, and survey design from sampling to small-n reporting.",
   "author": {
     "name": "egg82",

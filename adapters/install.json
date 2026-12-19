@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "pi": ["pi-task.ts", "pi-bg.ts"],
+  "opencode": ["opencode-bg.js", "opencode-worker.js"],
+  "support": ["worker.md", "claude-tools.md"]
+}

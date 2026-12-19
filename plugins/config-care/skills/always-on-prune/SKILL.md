@@ -1,6 +1,7 @@
 ---
 name: always-on-prune
 description: "Decide which loading tier each piece of instruction text belongs in and move it to the cheapest tier that still delivers it. Use to reduce always-on load, prune resident memory or CLAUDE.md, when skill descriptions drop from the listing, a hygiene check reports growth, or to split a skill into method plus references or dedupe a rule across skills."
+compatibility: claude-code
 ---
 
 # Pruning the always-on tier

@@ -1,6 +1,7 @@
 ---
 name: skill-golf
 description: "Audit a skill or memory file you own — which rules change behaviour, which are ignored or too vague, what can be cut. Use when a skill or memory has grown long, agents load it and still do what it forbids, deciding whether a new lesson belongs in it, or for a periodic \"is this earning its length\" pass. NOT creating or trigger-testing skills (skill-creator) or choosing models (model-golf)."
+compatibility: claude-code
 ---
 
 # Golf a skill

@@ -1,6 +1,7 @@
 ---
 name: claude-fleet-sync
 description: "Mirror Claude Code config (skills, memory, CLAUDE.md, plugins, allowlist, ssh aliases) across the user's own machines so every host holds the union. Use for \"sync my claude config\", \"mirror my setup to the other box\", or after a config change one box made that the others should get. NOT across a trust boundary."
+compatibility: claude-code
 ---
 
 # Claude fleet config sync

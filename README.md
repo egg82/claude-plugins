@@ -121,6 +121,12 @@ remove a stance, delete the file and its line.
 the rule file `memory-discipline` is written against, and `stances/prompts/` has a prompt for cutting LLM cruft out
 of a repo.
 
+### OpenCode and pi
+
+Most of the skills, and the hooks that run on a prompt or around a tool call, also work in OpenCode and pi. Small
+adapters in [`adapters/`](adapters/) run the same hook scripts there and add the background-command and lean-subagent tools
+those two lack. [`docs/harnesses.md`](docs/harnesses.md) says what works where and how to set it up.
+
 ### Docs templates for a repo agents write
 
 The `agentic-engineering` skill (in `engineering`) ships skeletons for the docs I keep in every repo where agents
@@ -138,6 +144,9 @@ clone:
 bash plugins/shell-safety/skills/shell-footguns/test-gate.sh
 bash plugins/secret-guard/hooks/test-secret-redact.sh
 ```
+
+`bash ci/run-tests.sh` runs them all and names any it skips, and `bash ci/docs-checks.sh` checks the docs; CI runs both on every pull
+request. The full run also needs Node 18 or newer, `jq` and `gitleaks`.
 
 If you installed through the marketplace, the same files are under `~/.claude/plugins/cache/egg82/<plugin>/<version>/`.
 
