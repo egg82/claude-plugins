@@ -1,0 +1,26 @@
+{
+  "default_packs": [
+    "engineering",
+    "writing",
+    "linux-workstation",
+    "secret-guard",
+    "continuity",
+    "shell-safety",
+    "research"
+  ],
+  "default_stances": [
+    "verify-dont-anchor",
+    "no-fabricated-certainty",
+    "prefer-subtraction",
+    "knowledge-routing",
+    "repo-llm-stance",
+    "distill-dont-dump",
+    "match-existing-house-style",
+    "pushback-not-hedging",
+    "finish-it-dont-hand-back-a-plan",
+    "preserve-before-destroying",
+    "config-writes-replace",
+    "print-names-not-values",
+    "shell-gotchas"
+  ]
+}

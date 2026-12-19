@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 5   # bump on any behaviour change
+# hook-version: 6   # bump on any behaviour change
 # UserPromptSubmit: stamp the wall clock and the gap since the operator's previous message, and nudge
 # once per threshold when the context grows past 300k / 450k tokens (see the context section below).
 #
@@ -125,6 +125,9 @@ try:
                 ctx = n
 except OSError:
     ctx = 0
+n = d.get("context_tokens")  # the OpenCode/pi hook adapter has no transcript; it sends the count
+if isinstance(n, int) and not isinstance(n, bool) and n > 0:
+    ctx = n
 
 tier = sum(1 for x in TIERS if ctx >= x)
 tf = state / (sid + ".ctx")
@@ -132,6 +135,13 @@ try:
     told = int(tf.read_text().strip())
 except (OSError, ValueError):
     told = 0
+
+if ctx and tier < told:  # the context shrank: forget the higher tier so a regrown session is nudged again
+    try:
+        tf.write_text("%d\n" % tier)
+    except OSError:
+        pass
+    told = tier
 
 if tier > told:
     try:

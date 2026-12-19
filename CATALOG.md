@@ -13,6 +13,8 @@ To have your own Claude pick for you, see [START-HERE.md](START-HERE.md).
 "Needs: nothing" means nothing beyond Claude Code, `bash` and `python3` (every hook is a bash
 script that calls python3).
 
+If you use OpenCode or pi as well as Claude Code, [docs/harnesses.md](docs/harnesses.md) says which of these work there.
+
 ## Plugins
 
 ### engineering

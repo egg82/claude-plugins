@@ -35,6 +35,15 @@ check "450k is the HARD tier: asks for the handoff" "$o" "'HANDOFF-' in json.loa
 o=$(run TPC-c "$TD/big.jsonl");   check "fresh session already past 450k: one nudge" "$o" "$isjson"
 o=$(run TPC-c "$TD/big.jsonl");   check "...and only one" "$o" "out.startswith('[clock]')"
 o=$(run TPC-e "$TD/compacted.jsonl"); check "first prompt after compaction: sized from postTokens, no nudge" "$o" "out.startswith('[clock]')"
+{ cat "$TD/compacted.jsonl"; turn 480000; } > "$TD/regrown.jsonl"
+o=$(run TPC-c "$TD/missing.jsonl"); check "size unknown for one prompt: quiet" "$o" "out.startswith('[clock]')"
+o=$(run TPC-c "$TD/big.jsonl"); check "...and the mark already given is not repeated" "$o" "out.startswith('[clock]')"
+o=$(run TPC-c "$TD/compacted.jsonl"); check "already-nudged session compacts: quiet" "$o" "out.startswith('[clock]')"
+o=$(run TPC-c "$TD/regrown.jsonl"); check "...then regrows past 450k: nudged again" "$o" "$isjson"
+# The OpenCode/pi adapter has no transcript and sends context_tokens instead.
+o=$(printf '{"session_id":"TPC-f","context_tokens":40000}' | bash "$GATE"); check "context_tokens, small: plain clock" "$o" "out.startswith('[clock]')"
+o=$(printf '{"session_id":"TPC-f","context_tokens":500000}' | bash "$GATE"); check "context_tokens past 450k: hard nudge" "$o" "$isjson and 'HANDOFF-' in json.loads(out)['hookSpecificOutput']['additionalContext']"
+o=$(printf '{"session_id":"TPC-g","context_tokens":true}' | bash "$GATE"); check "context_tokens not a number: ignored" "$o" "out.startswith('[clock]')"
 o=$(run TPC-d "$TD/missing.jsonl"); check "missing transcript: plain clock, no error" "$o" "out.startswith('[clock]')"
 
 echo; echo "pass=$pass fail=$fail"; [ "$fail" -eq 0 ]

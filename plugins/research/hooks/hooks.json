@@ -6,7 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/search-craft-gate.sh\""
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/search-craft-gate.sh\"",
+            "harnesses": ["claude-code"]
           }
         ]
       }

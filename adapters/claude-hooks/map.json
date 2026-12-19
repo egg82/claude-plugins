@@ -1,0 +1,20 @@
+{
+  "events": {
+    "PreToolUse": {"pi": "tool_call", "opencode": "tool.execute.before"},
+    "PostToolUse": {"pi": "tool_result", "opencode": "tool.execute.after"},
+    "UserPromptSubmit": {"pi": "before_agent_start", "opencode": "chat.message"}
+  },
+  "tools": {
+    "opencode": {
+      "bash": "Bash", "bash_bg": "Bash", "read": "Read", "write": "Write", "edit": "Edit", "grep": "Grep", "glob": "Glob",
+      "webfetch": "WebFetch", "websearch": "WebSearch"
+    },
+    "pi": {
+      "bash": "Bash", "bash_bg": "Bash", "read": "Read", "write": "Write", "edit": "Edit", "grep": "Grep"
+    }
+  },
+  "fields": {
+    "opencode": {"filePath": "file_path", "oldString": "old_string", "newString": "new_string", "replaceAll": "replace_all"},
+    "pi": {"path": "file_path", "oldText": "old_string", "newText": "new_string"}
+  }
+}
