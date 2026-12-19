@@ -115,15 +115,16 @@ wrong=0; for _ in $(seq 30); do
 done
 check "30 of 30 calls had moved before the command ran" '[ "$wrong" = 0 ]' "$wrong of 30 ran in the old cgroup"
 
-# Two commands each under the per-call cap, together over the slice's: one dies. The second starts once the
-# first holds its memory; started together, the kernel may kill both.
+# Two commands each under the per-call cap, together over the slice's: they cannot both finish. The second
+# starts once the first holds its memory. Some kernels kill both (seen on Ubuntu 24.04), so that passes too.
 sleeper='python3 -c "import time; b=b\"x\"*(180*1024*1024); print(\"holding\", flush=True); time.sleep(5); print(\"survived\")"; echo exit=$?'
 : > "$tmp/a"
 ( bash -c ". '$tmp/env'; $sleeper" > "$tmp/a" 2>&1 &
   for _ in $(seq 100); do [ -s "$tmp/a" ] && break; sleep 0.1; done
   bash -c ". '$tmp/env'; $sleeper" > "$tmp/b" 2>&1; wait ) 2>/dev/null
 n=$(cat "$tmp/a" "$tmp/b" | grep -cx survived)
-check "two calls under their own caps, over the slice's: one killed" '[ "$n" = 1 ]' \
+check "two calls under their own caps, over the slice's: not both survive" \
+  '[ "$n" -le 1 ] && cat "$tmp/a" "$tmp/b" | grep -cx exit=137 >/dev/null' \
   "survivors=$n first=[$(tr '\n' ' ' < "$tmp/a")] second=[$(tr '\n' ' ' < "$tmp/b")]"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
