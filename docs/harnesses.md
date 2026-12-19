@@ -71,6 +71,10 @@ Reference the adapter where it sits in a checkout of this repo. Don't copy it: i
 For pi, use absolute paths in that `extensions` list. `pi -e <file>` also loads an extension, but only into that
 one process: the subagents it starts would run without your hooks.
 
+**If OpenCode hangs at startup once a plugin is installed,** start it with `npm_config_audit=false` in its
+environment, or put `audit=false` in `~/.npmrc`, which turns off npm's audit everywhere. OpenCode (seen on 1.19.6)
+installs its plugin package with npm on first start, and the security audit at the end of that can run for minutes.
+
 `~/.agents/skills/` is read by both, so one set of links serves both. Skip skills marked
 `compatibility: claude-code`.
 
