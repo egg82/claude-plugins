@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change
+# hook-version: 3   # bump on any behaviour change
 # SessionStart: put a memory ceiling over everything Claude's Bash tool runs, so one runaway command
 # cannot take the host down.
 #
@@ -23,7 +23,10 @@
 # Tuning, all optional, set in the environment Claude Code starts with:
 #   CLAUDE_MEMORY_GUARD=off            disable (limits already set stay until reboot)
 #   CLAUDE_MEMORY_GUARD_TOTAL=80%      MemoryMax of claude.slice (systemd syntax: 80%, 16G)
-#   CLAUDE_MEMORY_GUARD_HIGH=70%       MemoryHigh of claude.slice (throttles before it kills)
+#   CLAUDE_MEMORY_GUARD_HIGH=<TOTAL>   MemoryHigh of claude.slice (throttles before it kills). Defaults
+#                                      to TOTAL: on a 5.14 (RHEL 9) kernel, tool calls together past HIGH
+#                                      with no swap to reclaim into sat in D state just under MemoryMax
+#                                      and were never killed. Set it lower only where swap absorbs the band.
 #   CLAUDE_MEMORY_GUARD_SWAP=2G        MemorySwapMax of claude.slice
 #   CLAUDE_MEMORY_GUARD_CALL=50%       MemoryMax of one Bash command: N% of RAM, or a size with a
 #                                      K/M/G/T suffix; at least 64M and at most the machine's RAM
@@ -82,7 +85,7 @@ call_max=$(to_bytes "${CLAUDE_MEMORY_GUARD_CALL:-50%}") \
   || note "CLAUDE_MEMORY_GUARD_CALL must be N% or a size like 8G, between 64M and the machine's RAM"
 
 systemctl --user set-property --runtime "$prefix.slice" \
-  "MemoryHigh=${CLAUDE_MEMORY_GUARD_HIGH:-70%}" \
+  "MemoryHigh=${CLAUDE_MEMORY_GUARD_HIGH:-${CLAUDE_MEMORY_GUARD_TOTAL:-80%}}" \
   "MemoryMax=${CLAUDE_MEMORY_GUARD_TOTAL:-80%}" \
   "MemorySwapMax=${CLAUDE_MEMORY_GUARD_SWAP:-2G}" >/dev/null 2>&1 \
   || note "could not set limits on $prefix.slice"
