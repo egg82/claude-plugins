@@ -44,7 +44,7 @@ A finding is proven by **a count or plan that a fix would change** — queries p
 bytes — or **complexity shown at two sizes**. Quote a latency only measured twice, cold and warm separately, with what
 else was running (`top -bn1 | head -15`) beside it.
 
-The test that lands a fix **asserts the count**, never a wall-clock bound. Never assert a query *plan* on a scratch
+The proof of a fix **is the count before and after**, and a kept test asserts it, never a wall-clock bound. Never assert a query *plan* on a scratch
 table either *(incident)*: several indexes cost alike on a tiny table and the tie-break differs by machine (one such
 test passed locally and failed in CI). Pin what can silently break instead (a partial index's predicate repeated in the
 query) and carry the planner's real preference as a production-copy measurement in the commit message.

@@ -185,6 +185,9 @@ changed, why, and what replaces it, at that moment and next to the thing. A glow
 Factorio's stalled machine says "No power" or "Waiting for space in destination" (above), where a bare pulsing outline
 would say only "look here". This is the moment-of-need rule above, triggered by the game, not the player.
 
+**Where the opening taught a place or a look, keep it; don't explain its move.** Controls that move or change shape once
+the opening ends can read as a bug (inference). Let the taught control take on the new job where it stands.
+
 ## Show the core automation concept in the first level
 
 - Factorio's old tutorial took about 30-45 minutes to reach automation and constrained actions so players learned the
@@ -210,6 +213,7 @@ would say only "look here". This is the moment-of-need rule above, triggered by 
 - Does any step the player must read dismiss itself on a timer? Does a lesson that was covered or scrolled away come
   back?
 - When something the player relies on stops or changes, does the screen say why in words?
+- Put the opening's last screen beside the first one after it: same places, same look, everything still answers a tap?
 - Is the step where players skip or stall recorded? That is where Valve's "too many concepts" failure shows.
 
 ## What the evidence cannot say

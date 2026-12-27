@@ -29,8 +29,8 @@ genuinely fresh adversarial pass -- not by reflex. The stages are the same at ev
 
 - **A repo you maintain.** The deliverable is the diagnosis. Run the pipeline, write it up per *What goes in a
   finding*, and stop -- skip the contribution-policy check, the pre-draft cold read, disclosure and corrections, which
-  protect a relationship with a maintainer who isn't you. Dedup still applies. If fixes follow, land them
-  findings-first: a strict xfail asserting the wanted behaviour, then the fix that flips it (`agentic-engineering` §5).
+  protect a relationship with a maintainer who isn't you. Dedup still applies. If fixes follow, prove
+  each red before and green after; the proof stays as a test only if it meets the bar in `agentic-engineering` §5.
 - **Upstream, to someone else's project.** Everything applies, and the filing apparatus is the point.
 - **A verify-then-file intermediary** -- a trusted human who confirms each finding and files it in their own words.
   Two artifacts (see *What goes in a finding*), and you still owe them a repro they can run.
@@ -147,7 +147,7 @@ both believed showed zero leaks over ~1,550 triggers with forced GC. Ship the pr
 
 What counts as proof depends on the domain:
 
-| Domain | Proof | The test that lands the fix asserts |
+| Domain | Proof | What the proof (or a kept test) asserts |
 |---|---|---|
 | Correctness | a failing test or repro script with the wrong value captured | the wanted behaviour |
 | Performance | a count or plan the fix would change, or cost at two sizes | the count (queries, calls, bytes), never wall-clock |

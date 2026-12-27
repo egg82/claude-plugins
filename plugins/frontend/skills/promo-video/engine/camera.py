@@ -166,9 +166,10 @@ def draw_captions(frame, t):
         frame.alpha_composite(im, (x, y)) if frame.mode == "RGBA" else frame.paste(im, (x, y), im)
 
 # ---- render -------------------------------------------------------------------------------
+# -frames:v, because ffmpeg 7.1.6 plays the concat list's last frame twice
 dec = subprocess.Popen(
     ["ffmpeg", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", f"{d}/frames/list.txt",
-     "-vf", f"fps={FPS},scale={SW}:{SH}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+     "-vf", f"fps={FPS},scale={SW}:{SH}", "-frames:v", str(N), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
     stdout=subprocess.PIPE)
 enc = subprocess.Popen(
     ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}",

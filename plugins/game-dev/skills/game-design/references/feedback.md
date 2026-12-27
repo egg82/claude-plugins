@@ -138,6 +138,6 @@ first cut.
 ## What the evidence cannot say
 
 No developer account of feedback design inside Cookie Clicker, Melvor Idle, Kittens Game or Antimatter Dimensions was
-found. Sound design specifics were not researched. Also not found: design write-ups of "come back tomorrow" wording
+found. Sound design is in `sound-and-music.md`. Also not found: design write-ups of "come back tomorrow" wording
 for Neko Atsume or Animal Crossing (only essays that progress continues while the game is off), and official
 end-of-content text for Antimatter Dimensions, Kittens Game or Cookie Clicker.

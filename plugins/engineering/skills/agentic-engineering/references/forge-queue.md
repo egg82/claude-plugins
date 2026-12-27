@@ -30,8 +30,8 @@ Scoped labels (`::`), so an issue holds exactly one state. Three families, every
 | `type::docs` | `#5CB85C` | Docs only |
 | `area::<part>` | `#6699CC`, all alike | Which part it touches; one per top-level part, named in the repo's own words |
 
-`type` separates a defect from new work: a fix-history audit samples `type::bug`, and every bug's MR
-lands with the test that would have caught it.
+`type` separates a defect from new work: a fix-history audit samples `type::bug`, which is also how you see whether
+more defects get out after tests were cut (`references/tests.md`).
 
 One board named **Work**, with a list per `workflow::` label in the order above; GitLab adds Open and Closed itself.
 

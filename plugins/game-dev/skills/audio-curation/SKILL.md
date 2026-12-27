@@ -70,6 +70,9 @@ Measured against clips a human had already judged:
 - **Sci-fi UI packs sound like lasers in a fantasy world.** Exclude by pack, not by file.
 - **One file per candidate.** Several sounds stitched together, or a 6-second clip of many clinks,
   cannot be judged as the one sound it would be in use.
+- **Versions of one mix must differ in what they are made of, not in levels.** Versions that share most of their
+  layers, a dB or two apart, sound the same to a listener. Before showing them, measure them against each other,
+  not only against the last round.
 
 ## 4. Level before anyone compares, with a measurement that can fail
 
@@ -89,6 +92,12 @@ Measured against clips a human had already judged:
 
 - A listening-room page: sections by job, 2–3 candidates per job, each labelled with its source and,
   where available, what the captioner heard, so the human can calibrate the machine too.
+- **To judge timing or layers, build the scene, not a list of clips:** the real scene, advanced at the
+  human's own pace, with the same track in every version, and what each version did shown only after all are heard.
+  Offer more than one track, so that a disliked tune doesn't decide it. In the next round change only what they
+  named. How to place a cue: `game-design`'s `references/sound-and-music.md`, "Scoring it". Before sending, record
+  the page's output and check
+  that a faint layer can be heard over the bed.
 - Ask about what they hear, record their words verbatim beside the rule it produced (the project's
   audio doc), and re-run selection for the jobs they reject, never just swap in the next-ranked file.
 - Licences: read them word for word (CC0, CC BY attribution text, paid-pack "no redistribution");

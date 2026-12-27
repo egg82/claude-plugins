@@ -24,7 +24,7 @@ Keep an agent-built codebase well designed: structural gates with held ledgers, 
 - `agentic-engineering` (skill) — structural gates (function/file size, type-check ratchets), held ledgers that may only shrink, a fit pass before adding a new system, tests proven able to fail. Needs: a repo with CI or a test suite; the templates are Python/pytest, plus a `project-docs/` starter (README, CLAUDE.md, docs tree). Signals: agents write most of your code; a file or function has grown into a god object; an agent loosened a threshold to get CI green.
 - `api-contract-first` (skill) — give an HTTP API schemas a client can generate typed objects from: one schema per resource, typed errors, constrained params. Needs: an HTTP API you own (examples lean FastAPI/pydantic). Signals: routes returning bare `dict`; generated clients full of `Object`; you run FastAPI or OpenAPI codegen.
 - `bug-hunt` (skill) — hunt real defects in a repo and prove each by execution, with file:line pointers; covers correctness, performance, security, resilience, UI. Needs: a repo you can run; subagents help. Signals: you ask "what's broken here"; you file issues on projects; you have asked for a perf or security pass.
-- `hunt-sweep` (skill) — the standing multi-lane bug/perf/security hunt over a whole repo with duplicate hunters, then findings landed test-first. Needs: subagent fan-out and a sizeable token budget (a Max plan or equivalent); builds on `bug-hunt`. Signals: transcripts show subagent spawns on code review or hunting; you maintain a repo of real size.
+- `hunt-sweep` (skill) — the standing multi-lane bug/perf/security hunt over a whole repo with duplicate hunters, then each fix landed with its proof. Needs: subagent fan-out and a sizeable token budget (a Max plan or equivalent); builds on `bug-hunt`. Signals: transcripts show subagent spawns on code review or hunting; you maintain a repo of real size.
 - `verification-gate` (skill) — write or audit tests, lint, hooks or CI so they fail when the code is wrong and stay quiet when it is fine. Needs: nothing. Signals: you have had a check pass that should not have; flaky tests; you are adding tests to untested code; a command reported success that turned out wrong.
 - `held-ledger-raise-gate` (hook, Stop; **holds the end of a turn once per session**) — blocks once when a repo touched this session has a held-ledger JSON (`tools/held/*.json` or `*_held.json`) whose counts went up against the merge-base. Needs: git, and the held-ledger pattern from `agentic-engineering`. Signals: you use ratchet files for violations, or want to; otherwise it never fires.
 
@@ -61,14 +61,14 @@ Web UIs that look alive without lying, rendered and looked at before they're cal
 Game design method with evidence labels, and choosing sound you can't hear.
 
 - `audio-curation` (skill) — pick, cut, level and place sound effects and music when you cannot hear them, with a listening page for a human to judge. Needs: a human with ears; SFX or music packs. Signals: you build a game or app with sound.
-- `game-design` (skill) — evidence-labelled method for fun, feel and look, onboarding, feedback, economies, difficulty, randomness, multiplayer, playtests, legibility, progress and goal visibility, friction and quality of life, game screens and settings menus, and genre conventions (idle and story-driven games in depth). Needs: nothing. Signals: you build a game or gamified app.
+- `game-design` (skill) — evidence-labelled method for fun, feel and look, onboarding, feedback, economies, difficulty, randomness, multiplayer, playtests, legibility, progress and goal visibility, friction and quality of life, game screens and settings menus, music and sound (when it plays, repeats, rests or stops), and genre conventions (idle and story-driven games in depth). Needs: nothing. Signals: you build a game or gamified app.
 
 ### shell-safety
 
 Blocks shell commands whose result would lie silently, lints scripts as they're written, and catches detached work nobody is waiting on. Assumes the Bash tool runs bash.
 
 - `shell-footguns` (skill) — catalog of shell traps and of ways a command's result can lie (masked exit status, a probe that cannot fail, `pgrep -f` matching the harness). Needs: nothing. Signals: you have had a command report success that turned out wrong; a wait loop returned instantly; Claude writes many shell scripts.
-- `bash-footgun-gate` (hook, PreToolUse Bash and Monitor; **blocks the call**) — blocks commands that fail silently, each rule with its reason (`tee` masking an exit status, `grep -q` under pipefail, `pgrep -f`, `ssh host bash -s` stdin, bare `vault kv get`, `docker rm` keeping volumes, and others). Needs: nothing. Signals: you run Bash-heavy sessions, ssh, kubectl, vault or containers. Some rules assume the author's tools; adapt or delete rules you do not want.
+- `bash-footgun-gate` (hook, PreToolUse Bash and Monitor; **blocks or rewrites the call**) — catches commands that fail silently, each rule with its reason. Where the fix is mechanical it runs the command with a guard line in front (`set -o pipefail` where `tee` or `tail` would mask an exit status, or `shell-guards.sh`, which refuses a git write only after the `cd` or commit before it failed) and says nothing; otherwise it blocks (`grep -q` under pipefail, `pgrep -f`, `ssh host bash -s` stdin, bare `vault kv get`, `docker rm` keeping volumes, and others). Needs: nothing. Signals: you run Bash-heavy sessions, ssh, kubectl, vault or containers. Some rules assume the author's tools; adapt or delete rules you do not want.
 - `detached-work-gate` (hook, Stop; **holds the end of a turn once per session**) — if the session detached work with `nohup`, `setsid` or `disown` and never armed a waiter, says so before ending. Needs: nothing. Signals: you have had to come back and ask "is that finished?" after a background job.
 - `glab-merge-gate` (hook, PreToolUse Bash; **blocks the call**) — refuses `glab mr merge` while the merge request has no running or passed pipeline, because `glab` merges at once when the pipeline is still pending or not created yet. Fails open, with a warning, when the MR can't be looked up. `GLAB_MERGE_UNGATED=1` skips it in a repo with no CI. Needs: `glab`, `python3`. Signals: Claude merges GitLab MRs for you.
 - `script-lint` (hook, PostToolUse Write/Edit; advisory, never blocks) — runs the bash-footgun rules over a shell script file just written; advisory only. Needs: nothing. Signals: Claude writes `.sh` files for you.
@@ -238,7 +238,7 @@ rather than a dependency.
 | `agentic-engineering` | `hook:held-ledger-raise-gate`, `skill:bug-hunt`, `skill:fanout-craft`, `skill:game-design`, `skill:hunt-sweep`, `skill:verification-gate`, `stance:code-design-stances`, `stance:finish-it-dont-hand-back-a-plan`, `stance:prefer-subtraction`, `stance:skill-authoring-craft` | `held-ledger-raise-gate` |
 | `always-on-prune` | `skill:cc-tool-vet`, `skill:config-hygiene`, `skill:skill-golf` | - |
 | `api-contract-first` | `skill:hunt-sweep`, `skill:verification-gate` | - |
-| `audio-curation` | `skill:promo-video`, `skill:shell-footguns` | - |
+| `audio-curation` | `skill:game-design`, `skill:promo-video`, `skill:shell-footguns` | - |
 | `bootc-version-scan` | `skill:linux-gpu-troubleshoot` | - |
 | `bootc-workstation` | `skill:linux-gpu-troubleshoot`, `skill:luks-tpm-recovery` | - |
 | `bug-hunt` | `hook:bash-footgun-gate`, `hook:spawn-model-gate`, `skill:always-on-prune`, `skill:fanout-craft`, `skill:grafana-dashboards`, `skill:hunt-sweep`, `skill:model-golf`, `skill:pr-description`, `skill:repo-vet`, `skill:shell-footguns`, `skill:ui-craft`, `skill:writing-craft`, `stance:issue-writing-style` | - |
@@ -253,7 +253,7 @@ rather than a dependency.
 | `doc-cold-read` | `skill:cc-tool-vet`, `skill:confluence-kb-docs`, `skill:repo-readme`, `skill:writing-craft`, `stance:distill-dont-dump` | - |
 | `fanout-craft` | `hook:spawn-model-gate`, `hook:subagent-context-gate`, `hook:subagent-wait-gate`, `skill:agentic-engineering`, `skill:always-on-prune`, `skill:bug-hunt`, `skill:hunt-sweep`, `skill:repo-orient`, `skill:repo-vet`, `skill:shell-footguns`, `stance:share-the-host`, `stance:skill-fanout-is-authorized` | `agent-depth-gate`, `bash-footgun-gate`, `spawn-model-gate`, `subagent-context-gate`, `subagent-digest`, `subagent-wait-gate` |
 | `flux-gitops` | `skill:cnpg-postgres-ops`, `skill:k8s-secrets`, `skill:k8s-triage`, `skill:talos-ops` | - |
-| `game-design` | `skill:agentic-engineering`, `skill:writing-craft` | - |
+| `game-design` | `skill:agentic-engineering`, `skill:audio-curation`, `skill:writing-craft` | - |
 | `grafana-dashboards` | `skill:bug-hunt` | - |
 | `headless-render` | `hook:html-render-gate`, `skill:always-on-prune`, `skill:audio-curation`, `skill:bug-hunt`, `skill:grafana-dashboards`, `skill:hunt-sweep`, `skill:pr-description`, `skill:promo-video`, `skill:ui-craft`, `stance:headless-browser-in-a-container` | - |
 | `hunt-sweep` | `skill:bug-hunt` | - |
@@ -272,7 +272,7 @@ rather than a dependency.
 | `repo-vet` | `skill:bug-hunt`, `skill:cc-tool-vet`, `skill:config-hygiene`, `skill:headless-render`, `skill:repo-orient`, `skill:selfhosted-options`, `skill:shell-footguns`, `stance:ground-claims-with-a-cold-agent` | - |
 | `search-craft` | `hook:search-craft-gate`, `skill:fanout-craft`, `skill:repo-vet`, `skill:selfhosted-options`, `skill:skill-golf` | `search-craft-gate` |
 | `selfhosted-options` | - | - |
-| `shell-footguns` | `hook:bash-footgun-gate`, `skill:always-on-prune`, `skill:config-hygiene`, `skill:hunt-sweep`, `skill:search-craft`, `skill:verification-gate`, `stance:print-names-not-values`, `stance:route-lessons-yourself`, `stance:shell-gotchas`, `stance:verify-dont-anchor` | `bash-footgun-gate`, `detached-work-gate`, `glab-merge-gate`, `memory-write-gate`, `script-lint`, `secret-redact` |
+| `shell-footguns` | `hook:bash-footgun-gate`, `skill:always-on-prune`, `skill:config-hygiene`, `skill:hunt-sweep`, `skill:search-craft`, `skill:verification-gate`, `stance:print-names-not-values`, `stance:route-lessons-yourself`, `stance:shell-gotchas`, `stance:verify-dont-anchor` | `bash-footgun-gate`, `detached-work-gate`, `glab-merge-gate`, `memory-write-gate`, `script-lint`, `secret-redact`, `shell-guards` |
 | `skill-golf` | `skill:always-on-prune`, `skill:cc-tool-vet`, `skill:config-hygiene` | - |
 | `survey-design` | - | - |
 | `talos-ops` | `skill:cluster-cert-renew`, `skill:k8s-resource-sizing`, `skill:k8s-triage` | - |
@@ -285,7 +285,7 @@ rather than a dependency.
 | Hook | Mentioned by |
 |---|---|
 | `agent-depth-gate` | `skill:fanout-craft`, `stance:skill-fanout-is-authorized` |
-| `bash-footgun-gate` | `hook:memory-bash-write-backstop`, `hook:memory-write-gate`, `hook:script-lint`, `hook:secret-redact`, `hook:shared-checkout-backstop`, `skill:config-hygiene`, `skill:fanout-craft`, `skill:model-golf`, `skill:shell-footguns`, `stance:route-lessons-yourself`, `stance:shell-gotchas` |
+| `bash-footgun-gate` | `hook:memory-bash-write-backstop`, `hook:memory-write-gate`, `hook:script-lint`, `hook:secret-redact`, `hook:shared-checkout-backstop`, `hook:shell-guards`, `skill:config-hygiene`, `skill:fanout-craft`, `skill:model-golf`, `skill:shell-footguns`, `stance:route-lessons-yourself`, `stance:shell-gotchas` |
 | `detached-work-gate` | `skill:shell-footguns`, `stance:shell-gotchas` |
 | `glab-merge-gate` | `skill:shell-footguns` |
 | `held-ledger-raise-gate` | `skill:agentic-engineering` |
@@ -303,6 +303,7 @@ rather than a dependency.
 | `search-craft-gate` | `skill:search-craft` |
 | `secret-redact` | `hook:bash-footgun-gate`, `skill:shell-footguns`, `stance:print-names-not-values` |
 | `shared-checkout-backstop` | - |
+| `shell-guards` | `hook:bash-footgun-gate`, `skill:shell-footguns` |
 | `spawn-model-gate` | `skill:claude-fleet-sync`, `skill:fanout-craft`, `stance:skill-fanout-is-authorized` |
 | `subagent-context-gate` | `skill:fanout-craft` |
 | `subagent-digest` | `skill:fanout-craft` |

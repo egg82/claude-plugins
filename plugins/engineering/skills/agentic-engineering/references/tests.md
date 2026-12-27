@@ -1,9 +1,37 @@
 # Tests and the test budget
 
-Load when adding tests to a repo, designing a suite, setting CI time budgets, or briefing a blind test writer. Suite
-audits and gate craft: `verification-gate`. (SKILL.md §5 and §6.)
+Load when deciding whether to keep a test, designing a suite, setting CI time budgets, or briefing a blind test writer.
+Suite audits, removal and gate craft: `verification-gate`. (SKILL.md §5 and §6.)
 
 ## 5. Tests
+
+### Whether to keep one
+
+- **Ask what could break unnoticed if the test were gone.** "Nothing", or "a value we change on purpose", means it
+  goes. Weigh how likely the bug is to come back and how bad it would be (how long it stays unseen, whether it can be
+  undone, whose attention it takes) against the test's price: every run, every reader and every rewrite. Some bugs are
+  cheaper to let come back and fix again.
+
+  | If it came back | Keep |
+  |---|---|
+  | lost or unreadable data, totals that don't add up, a wrong answer that looks right | always |
+  | a rule not followed, noticed later | one test of the whole rule over many cases |
+  | wording, layout, one screen, one number | nothing: fix it when it is seen |
+
+- **Guard the rule, not the case.** Defects that came back were mostly twins in a neighbouring place, which a test
+  of the old case misses.
+- **Other ways to find a bug keep no code:** a throwaway check; a fresh agent using the running build; the same inputs
+  through the old and the new version, compared; real saved data loaded in the new one; the program logging a
+  state that can't be; a hunt now and then. They miss at random, so what is silent and can't be undone keeps its test.
+- **The split differs by project.** Where a mistake shows on screen it is mended in the next release; where wrong
+  output looks right, more of the rules are kept.
+- **Don't delete by score.** Suites cut by coverage or mutation redundancy missed real faults (`evidence.md`). A planted
+  fault says where to look; the reason to delete is one in `verification-gate`'s `references/suite-conformance.md`.
+- **This is a trial.** The evidence is good on what made suites swell (rules that only added) and thin on whether
+  fewer tests is safe. It ends if more defects reach users over the weeks after a cut, counted from the issues; then
+  put back the kind that would have caught them. `evidence.md`, "Suites built with these rules".
+
+### Writing the ones that stay
 
 - **Tests from the agent that made the change are weak.** A mutation audit of a large
   agent-written suite found dozens of surviving planted mutants. Agent-written fix tests showed no effect on
@@ -16,21 +44,20 @@ audits and gate craft: `verification-gate`. (SKILL.md §5 and §6.)
   under a module constant never reaches it (Python keeps no attribute docstrings at runtime): in one repo a whole
   retention rule sat there and the blind suite tested guesses. Put contract rules in module, class or function
   docstrings, and have the tester list every rule it had to infer.
-- **Test depth follows risk, tiered once in the engineering doc** (the template's table): silent or
-  data-losing logic gets behaviour-level tests first; glue one smoke test per entry point; UI
-  render-and-look, never snapshots; one-off scripts none. In audited repos tests were about half of
-  what agents wrote while most escaped bugs were unit-sized logic defects.
+- **Which code keeps tests is tiered once in the engineering doc** (the template's table): silent or
+  data-losing logic keeps tests of its rules; glue one smoke test per entry point; UI
+  render-and-look, never snapshots; one-off scripts none.
 - **Simulations run nightly, readouts never fail.** One smoke route per PR, the full run on a label;
   very few escaped bugs needed a simulation to catch, while a nightly lane still caught regressions. A nightly
   red is read and queued the next day. Moving a suite there: `verification-gate`'s
   `verification-gate/references/suite-conformance.md`.
 - **Property tests from the stated contract** find real bugs (56% of LLM-written reports valid in a
   100-package study). Run a fast profile on every push and a deep one on a schedule.
-- **Prove a suite can fail:** plant a written list of wrong implementations (`MUTANTS.txt`), add directed
-  tests for the survivors, and record equivalent mutants with the reason no test can tell them apart.
+- **Prove a kept suite can fail:** plant a written list of wrong implementations (`MUTANTS.txt`). A survivor gets a
+  test only if the break would be silent or can't be undone; else note it and move on.
   Commit the script that plants them beside the list: plants left in scratch make a "before" score nobody can re-run.
-- **Bug hunts land findings-first:** each finding is committed as a strict xfail asserting the wanted
-  behaviour, then fixed in a separate commit that flips it.
+- **A hunt proves each finding red before the fix and green after**, by a repro script or a test. The repro goes in the
+  commit text or the issue; it is committed as a test only if it meets the bar above.
 - **When an interface removes or renames a type, port the existing suites in the same change.** A suite
   that no longer imports doesn't go red; it silently stops collecting (about 90 contract tests did).
 
@@ -58,6 +85,9 @@ requests. Make speed a gate while the suite still runs in seconds:
   whole fixture world, or replaying from zero. Its cost grows with the project while the ceiling stays
   fixed. Build it once per process, keyed by its inputs, and prove no test mutates the shared copy.
   Never answer the creep by raising the ceiling.
+- **A slow test is first a question of whether to keep it.** Ask that, then make it faster; split it only where it held
+  two rules. A split passes the ceiling and costs the same, and the gate's own message ("speed it up or split it")
+  teaches agents to do exactly that.
 - **Per-job timeouts do not bound a PR.** Jobs multiply, chains lengthen and queueing grows while every
   job stays under its limit, and no timeout goes red. The usual path is a computed "run X when a file
   it could affect changed" rule. Either the list grows until it names nearly every file, or the work

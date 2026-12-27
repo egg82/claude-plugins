@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change
+# hook-version: 3   # bump on any behaviour change
 # PreToolUse(Bash): block the shell foot-guns that fail SILENTLY on a typical setup.
 #
 # WHY THIS EXISTS, and it is the whole justification: the same foot-guns were documented in an
@@ -16,8 +16,12 @@
 # because the local shell was zsh were removed; their traps still apply to commands sent to a remote
 # zsh with `ssh host '...'` and are catalogued in the shell-footguns skill, ungated.
 #
-# Blocking is the point, not a side effect: exit 2 feeds the message back so the command can be
-# reissued correctly. It is a correction, not a failure.
+# FIX BEFORE BLOCK. A block costs a turn and makes the agent resend the whole command, heredocs included.
+# So a rule whose remedy is mechanical calls fixable(): the command runs with a one-line prefix
+# (`set -o pipefail`, or sourcing shell-guards.sh, whose guards act only when a cd or commit really fails).
+# findings.append() is for what needs a decision, or where no safe fix exists: exit 2, message fed back.
+# The prefix is returned as updatedInput with NO permissionDecision, so permission rules and auto mode
+# still judge the command that runs.
 set -uo pipefail
 
 payload=$(cat 2>/dev/null || true)
@@ -25,8 +29,10 @@ payload=$(cat 2>/dev/null || true)
 
 # The payload goes in on stdin and the script on fd 3. An env var or argv caps at 128 KiB: past it
 # exec fails with E2BIG and the gate exits 0, waving through exactly the commands too big to read.
+SHELL_GUARDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/shell-guards.sh"
+export SHELL_GUARDS
 printf '%s' "$payload" | python3 /dev/fd/3 3<<'PY'
-import json, os, re, sys
+import json, os, re, shlex, sys
 
 try:
     d = json.loads(sys.stdin.read())
@@ -75,6 +81,15 @@ raw_cmd = cmd  # heredoc bodies intact; used by sudo-drains-heredoc-stdin,
 cmd = strip_heredocs(cmd)
 
 findings = []
+fixes = {}      # kind ("pipefail" / "guards") -> messages, used if that fix turns out not to apply
+
+
+def fixable(kind, msg):
+    """This rule's remedy is a prefix. A script FILE (script-lint) gets the advice: nothing runs it here."""
+    if d.get("script_file"):
+        findings.append(msg)
+    else:
+        fixes.setdefault(kind, []).append(msg)
 
 # A script FILE sent by script-lint (`script_file` is set only by that hook; the harness never sends it)
 # runs as `bash <file>`, where errexit works. So there a top-level `set -e` / `set -o errexit` guards the
@@ -393,7 +408,7 @@ if (re.search(r"\bldapsearch\b", cmd)
 _tee = re.search(r"^(.*?)\|\s*tee\b", cmd, re.S)
 if (_tee and not re.search(r"\bpipefail\b", cmd)
         and re.search(r"\b(python3?|bash|sh|zsh|node|ruby|perl|make|cargo)\s+\S", _tee.group(1))):
-    findings.append(
+    fixable("pipefail",
         "a script piped through `tee` without `pipefail` reports tee's status, so a crash exits 0. "
         "Use `cmd > log 2>&1` and read the file, or `set -o pipefail`."
     )
@@ -507,7 +522,7 @@ for _i, _st in enumerate(_stmts):
         _fmt = True
         break
 if _fmt and not _status_ok:
-    findings.append(
+    fixable("pipefail",
         "`$?` after a pipeline ending in a formatter (`sed`/`awk`/`cut`/...) is the formatter's. "
         "Use `cmd > out 2>&1; rc=$?`, `${PIPESTATUS[0]}`, or `pipefail`."
     )
@@ -582,7 +597,7 @@ if not _status_ok:
         _cond = re.sub(r"\$\([^()]*\)", "S", _m.group("cond"))
         _cond = re.sub(r"`[^`]*`", "S", _cond).strip()
         if _FMT_LAST.search(_cond):
-            findings.append(
+            fixable("pipefail",
                 "An `if`/`while` condition ending in a formatter (`tail`/`head`/`sed`/...) tests the "
                 "formatter. Run the command alone and test `$?` / `${PIPESTATUS[0]}`, or `set -o pipefail`."
             )
@@ -704,7 +719,7 @@ def _fmt_then_op(s):
 
 
 if _fmt_then_op(cmd) and not _status_ok:
-    findings.append(
+    fixable("pipefail",
         "A pipeline ending in a formatter (`tail`/`head`/`sed`/...) before `&&`/`||` tests the formatter. "
         "Run the command alone and test `$?` / `${PIPESTATUS[0]}`, or `set -o pipefail`."
     )
@@ -836,7 +851,7 @@ def _unguarded_push(text):
                 return True
             continue
         # a commit
-        if cond or sep == "|":
+        if cond:
             continue
         if sep == "||":
             nxt = _LEAD.sub("", stmts[i + 1][0]) if i + 1 < len(stmts) else ""
@@ -847,7 +862,7 @@ def _unguarded_push(text):
 
 
 if not _FILE_ERREXIT and _unguarded_push(cmd):
-    findings.append(
+    fixable("guards",
         "`git commit` then `git push` with nothing stopping the push if the commit fails. "
         "Chain them: `git commit … && git push` (`set -e` is ignored in the Bash tool)."
     )
@@ -974,7 +989,10 @@ if [p for p in _memhits if not p.endswith("MEMORY.md")]:
     elif re.search(r"\bsed\b[^|;&\n]*\s-i[^|;&\n]*" + _MEMPATH, raw_cmd):
         _how = "`sed -i`"
     elif re.search(r"write_text\s*\(|\.open\s*\(\s*['\"]w|open\s*\([^)]*,\s*['\"]w", raw_cmd):
-        _pyw = True
+        # A path that is only an argument to a reading or copying command is not what Python writes.
+        _pyw = bool(re.search(_MEMPATH, re.sub(
+            r"(?m)(?:^|(?<=[;&|(]))\s*(?:(?:cp|mv|cat|ls|grep|rg|diff|head|tail|wc|sed\s+-n)\s+[^|;&\n]*"
+            r"|(?:bash|python3)\s+[^\s|;&]+\.(?:sh|py)\b)", " ", raw_cmd)))
     if _how:
         findings.append(
             "%s targeting `.claude/memory/` or `.claude/skills/` skips memory-write-gate (Write/Edit only). "
@@ -986,10 +1004,8 @@ if [p for p in _memhits if not p.endswith("MEMORY.md")]:
         # established. The three branches above each prove the memory path is the write's TARGET.
         # This one cannot: the dominant real shape builds the path into a variable well away from
         # the `write_text()`, so any adjacency requirement would miss exactly the case the rule was
-        # written for. It therefore fires on the CONJUNCTION, and a memory path present only as a
-        # `cp` SOURCE satisfies it. Keeping the block and correcting the claim
-        # is the trade: a false negative here loses an ungated memory write, a false positive costs
-        # one split command.
+        # written for. It therefore fires on the CONJUNCTION, minus paths that are only arguments to
+        # a reading or copying command (above). A false negative here loses an ungated memory write.
         findings.append(
             "a `.claude/memory/` or `.claude/skills/` path AND a Python write in one command. For a "
             "memory or skill file use Write/Edit; otherwise split the path and the `python3` into two Bash calls."
@@ -1376,7 +1392,7 @@ for _m in ([] if _FILE_ERREXIT else
     # `cd ~/a && git push; cd ~/b && git push` passes.
     if any(_gitw.search("\n" + _st) for _st in re.split(r"[;\n]", _cdq[_m.end():])
            if not re.search(r"\bcd\b", _st)):
-        findings.append(
+        fixable("guards",
             "`cd <dir>;` (or a newline) then a git write: if the cd fails, the write hits the current "
             "directory. Chain `cd <dir> && git ...`, or use a script with `set -euo pipefail`."
         )
@@ -1497,7 +1513,35 @@ if d.get("agent_id") and not re.search(r"\bFULL_SUITE=1\b", cmd):
             )
             break
 
+# `pipefail` is not a safe fix where a stage stops reading early (`head`, `sed 2q`, `awk '...exit'`, `grep -q`): it
+# turns success into a SIGPIPE failure. Nor is it one when the pipeline sits inside quotes (`sh -c '...'`,
+# `ssh h "..."`), where this shell's options may not reach. Those still block.
+_bq = blank_quoted(cmd)
+if "pipefail" in fixes and (
+        len(_FMT_TOK.findall(cmd)) != len(_FMT_TOK.findall(_bq))
+        or re.search(r"\|\s*head\b", _bq)
+        or re.search(r"\|\s*sed\b[^|\n]*?(?:\d|\$|/|\{|;|\s|['\"])[qQ]\b", cmd)
+        or re.search(r"\|\s*awk\b[^|\n'\"]*(['\"])(?:(?!\1).)*\bexit\b", cmd)
+        or re.search(r"\|\s*grep\b[^|;&\n]*\s(?:-[A-Za-z]*[qm]|--quiet|--max-count)", _bq)):
+    findings.extend(fixes.pop("pipefail"))
+_guards = os.environ.get("SHELL_GUARDS", "")
+if "guards" in fixes and not os.path.isfile(_guards):
+    findings.extend(fixes.pop("guards"))
+# The OpenCode/pi adapter reads only exit 2 from a pre-call hook, so there a rewrite would be dropped
+# and the command would run as written.
+if os.environ.get("AGENT_HARNESS"):
+    for _msgs in fixes.values():
+        findings.extend(_msgs)
+    fixes = {}
+
 if not findings:
+    if fixes:
+        _prefix = ("set -o pipefail\n" if "pipefail" in fixes else "") + (
+            ". %s\n" % shlex.quote(_guards) if "guards" in fixes else "")
+        if not raw_cmd.startswith(_prefix):
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "updatedInput": dict(d["tool_input"], command=_prefix + raw_cmd)}}))
     sys.exit(0)
 
 sys.stderr.write(

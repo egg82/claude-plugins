@@ -36,6 +36,19 @@ pages, not full papers, so treat these numbers as leads: check the paper before 
 - **Also not measured by anyone:** whether design docs, test-first, or planner/implementer/reviewer pipelines
   improve design quality. Measure them per project: mutation score of the contract tests, and the
   defects that escape to later bug hunts.
+- **Suites cut by a redundancy formula miss real faults:** in up to 52.2% of 1,478 failed builds, and the usual scores
+  didn't predict it (Shi et al., ISSTA 2018). Tests that developers deleted themselves were 91% obsolete (MSR 2025).
+- **What agent-written tests cost over months: not measured by anyone** found in a search of December 2026.
+
+## Suites built with these rules
+
+From the author's own agent-built repos, so leads and not proof:
+
+- A rule of one test per defect made the suites swell.
+- More tests did not clearly mean fewer escaped defects.
+- A red old test was more often a stale expectation than a fault.
+- Defects that came back were mostly twins in a neighbouring place.
+- **Against cutting:** a small test could have caught many of the escaped defects, in hindsight.
 
 ## What practitioners converge on
 
@@ -46,7 +59,7 @@ than they differ:
   reads
 - boundaries checked by machine (import and dependency tests, custom lint rules)
 - tests from a different agent than the code, and tests proven able to fail (red first, then mutation)
-- every defect becomes a permanent guard
+- every defect becomes a permanent guard (dropped here: it only adds; `references/tests.md`)
 - structure and behaviour in separate commits (Beck)
 - cleanup as a standing pass over integrated code
 - ceremony scaled to the task (heavy spec frameworks and swarms of parallel writers are on the Radar's

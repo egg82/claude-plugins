@@ -21,7 +21,7 @@ checks hold. Evidence and citations: `references/evidence.md`. Case files: `refe
 | Repo already breaks a size/type/boundary rule; two branches conflict on a ledger; a count or check is being raised or loosened | `references/held-ledgers.md` |
 | Splitting a god file; writing `docs/systems.md`; layering or citation gate; commenting rule | `references/structure.md` |
 | Fit pass found a candidate pattern; decoupling a shared system | `references/patterns.md` |
-| Adding tests, blind test writer, mutation audit, CI time budget | `references/tests.md` |
+| Keeping, writing or deleting a test, blind test writer, mutation audit, CI time budget | `references/tests.md` |
 | Refactor or consolidation plan; writing CLAUDE.md; orchestrator over writers; who edits shared docs | `references/steering-and-landing.md` |
 | Queue on GitLab/GitHub issues, labels, boards | `references/forge-queue.md` |
 | A model decides or writes something at runtime; LLM-labelled corpora | `references/llm-in-product.md` |
@@ -38,8 +38,9 @@ checks hold. Evidence and citations: `references/evidence.md`. Case files: `refe
 - **Every gate proves it can fail**, in the same change that adds it: a planted violation goes red (a
   committed `PLANT` then revert, or a control case inside the test), and the gate asserts it saw a
   non-empty input. A gate that scans nothing passes forever. The craft of that is `verification-gate`.
-- **Every defect becomes a permanent guard**: the fix lands with the test or check that would have caught
-  it.
+- **An "always do" says when it ends.** A rule that only adds (a test per defect, a doc per decision, a check per
+  incident) never stops, because the agent adding never feels the upkeep. Write what removes the thing beside what
+  adds it, and check now and then what the rule has cost.
 - **A gate checks structure, never the wording of prose.** Code, paths, symbols, counts and
   explicit markers inside backticks can be checked; sentences cannot. A regex that fails CI on a
   phrase in a doc ("Done:", "used to") misfires, gets worked around by rewording, and teaches agents
@@ -88,10 +89,17 @@ Record rejected patterns with the reason.
 
 ## 5. Tests
 
-Tests from the agent that made the change are weak (dozens of surviving planted mutants in one large suite). **One suite
-per contract, written blind** by a different agent given only the interface; depth follows risk; simulations run
-nightly; prove a suite can fail with planted mutants. **Bug hunts land findings-first:** a strict xfail
-asserting the wanted behaviour, then the fix in a separate commit that flips it. Detail: `references/tests.md`.
+**A check is throwaway unless it earns its keep.** Prove the change works, watch the check fail without it, then
+delete the check. Keep it only where the break would be silent or can't be undone.
+
+- **Always kept:** saved data still loads, totals add up, the cheap structural and type checks, one or two whole
+  runs. Where wrong output doesn't look wrong (a prediction, a price, a permission), the rules behind it too.
+- **A fixed bug gets no test of its own.** One test covers the whole rule, or there is none.
+- **When a rule changes on purpose, delete its tests**; write a new one only if it meets the bar above.
+- **Before a release, somebody who didn't write it uses it**, on real data, beside the last version.
+- **Never aim for a number** of tests, a ratio or a coverage figure.
+
+This is a trial; what would end it is in `references/tests.md`, which also says how a kept suite is written.
 
 ## 6. A test budget from the first test
 
@@ -102,7 +110,7 @@ waiting. Detail and the per-test ceiling gate: `references/tests.md`.
 ## 7. How changes land
 
 **Structure and behaviour in separate commits**: a refactor, port or move lands byte-identical first, proven by
-identical fixtures or hashes. **Pin before you split** (mutation pass, directed tests, in the commit before).
+identical fixtures or hashes. **Pin before you split** (mutation pass, directed tests), and drop the pins once it is in.
 **When patches pile up (about ten), re-plan or delete.** Ceremony scales with the task. Detail:
 `references/steering-and-landing.md`.
 

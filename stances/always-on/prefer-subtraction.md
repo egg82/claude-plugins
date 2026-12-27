@@ -21,6 +21,9 @@ twin). A replacement mechanism must SUBSUME the old one before the
 old goes; before automating a manual step, ask what its timing was holding; a one-off job is a throwaway script,
 not a feature.
 
+**Tests count as code to maintain.** A check is throwaway unless the break would be silent or can't be undone; a fixed
+bug gets no test of its own. Any "always do" rule says when it ends (`agentic-engineering` §1, §5).
+
 **A new *kind* of thing (a system, something placed, new data, a new schedule) gets a fit pass before design**
 (what is it an instance of, what already does that), then extend or merge rather than bolt on
 (`agentic-engineering`, "Fit pass before any new kind of thing"). Tweaks need none. **When the user brainstorms a list of examples, each is a probe for

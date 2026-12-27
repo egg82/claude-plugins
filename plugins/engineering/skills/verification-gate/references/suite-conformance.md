@@ -2,7 +2,8 @@
 
 Load when a suite is slow, predates the current test rules (`agentic-engineering` §5-6), or its queue
 item says "bring the suite to the current rules". The aim is a per-PR gate inside the repo's stated
-budget with no loss of what the suite catches. The number of unit tests is almost never the problem.
+budget and a suite worth its upkeep. For run time, the number of unit tests is almost never the problem; for upkeep it
+is, and a faster suite hides that. Order: the safety net (§3), then removal (§5), then speed (§4).
 
 ## 1. Audit: where the time goes, measured
 
@@ -31,12 +32,12 @@ Sample fix commits from full history (about 30). For each, did the bug reach mai
 test would have caught it: unit or contract, simulation, data guard, or none possible (visual, live
 hardware, LLM wording)? In audits, most escapes were unit- or contract-sized and very few needed
 a simulation. Also read what each red in CI was: a defect, or a change detector going off on an intended
-change. This tells you which tests are earning their time and which kind to add.
+change. This tells you which tests are earning their time, which kind is missing, and which only cost.
 
 ## 3. Safety net first
 
 **Record a mutation score on the code whose tests you will touch, before any change**, and again after.
-It must not drop. Mutation-test changed code only (whole-suite mutation runs were 85% unproductive at
+When only speed changes it must not drop; when tests are cut, read each new survivor and say why it may live. Mutation-test changed code only (whole-suite mutation runs were 85% unproductive at
 Google at first). Per-test timeouts are thread-based, since about 1 in 10 mutants hangs.
 
 ## 4. Rework order: cheapest wins first
@@ -101,10 +102,13 @@ Google at first). Per-test timeouts are thread-based, since about 1 in 10 mutant
 
 Each step is its own PR with before and after CI times in its text.
 
-## 5. Removing a test needs evidence
+## 5. Removing a test needs a reason, not a score
 
-A test may go when the PR states one of:
+Which tests a project keeps at all: `agentic-engineering`'s `references/tests.md`, "Whether to keep one". A test may go
+when the PR states one of these, for one test or for a named group that shares the reason:
 
+- **below the bar**: the break would be seen and can be undone (wording, layout, one screen, one number);
+- **its rule changed on purpose**: it goes with the old rule, and isn't rewritten to the new one by reflex;
 - **a duplicate**: which test covers the same behaviour, shown by both failing on the same mutant. A mutation tie
   says nothing where the operators cannot produce the failure (a field leaking into a log or a response): there,
   name the surviving test that checks the same property, or keep it;
@@ -118,5 +122,5 @@ test to the nightly lane is not removing it.
 ## 6. Done means
 
 Measured from CI: the per-PR wall time inside the budget, a docs-only PR in about a minute, the nightly
-lane green at least once, mutation score not lower, no held count raised, and every removal's evidence in
-its PR.
+lane green at least once, no held count raised, every removal's reason in its PR, and the planted faults
+that would be silent or can't be undone still caught (the whole mutation score may fall with a cut: say by what).

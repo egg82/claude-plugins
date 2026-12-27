@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change
+# hook-version: 3   # bump on any behaviour change
 # PreToolUse(*): two context-cost gates on subagents. Every turn re-reads the agent's whole context, so an
 # agent's cost grows with the square of its length; the late turns of long agents are where the money goes.
 #
@@ -79,7 +79,10 @@ def budget_of(path):
                     break
                 if '"user"' not in line:
                     continue
-                c = (json.loads(line).get("message") or {}).get("content")
+                row = json.loads(line)
+                if row.get("type") != "user":
+                    continue  # attachments come before the prompt and carry renderedRole "user"
+                c = (row.get("message") or {}).get("content")
                 text = c if isinstance(c, str) else " ".join(
                     x.get("text", "") for x in (c or []) if isinstance(x, dict))
                 m = re.search(r"(?m)^context-budget:\s*(\d+)k\s*$", text)

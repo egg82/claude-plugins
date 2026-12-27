@@ -23,6 +23,6 @@ the zsh way there. Send remote work as `ssh host 'bash -s' < script.sh` or `ssh 
   your real agent's socket in the same command as the push (gnome-keyring 40: `/run/user/$(id -u)/keyring/ssh`), and
   check with `ssh-add -l`.
 
-`bash-footgun-gate.sh` blocks the silent traps; `script-lint.sh` advises on `*.sh` files written with Write/Edit
+`bash-footgun-gate.sh` guards against or blocks the silent traps; `script-lint.sh` advises on `*.sh` files written with Write/Edit
 only. **Load `shell-footguns` when writing a script, when a result looks wrong, or before adding a gate rule** —
 it holds the catalog and the reasons.

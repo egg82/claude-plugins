@@ -14,9 +14,9 @@ so mark anything beyond these items non-blocking. Read the MR diff, its pipeline
    MR or its commits show the plant going red.
 3. **A split is byte-identical**: the MR names its proof (identical outputs or hashes, the same test
    results), and no behaviour change rides along in the same commit.
-4. **Tests are blind and can fail**: written from the interface by an agent that didn't write the
-   code, with a planted-mutant run or a red-first commit, not just a green suite. One suite per
-   contract: the writer added no duplicate, and test depth matches the code's risk tier.
+4. **Every test added says what would break unnoticed without it**, and tests of a rule the change ended are gone, not
+   rewritten (`references/tests.md`). The change was shown to work, red before and green after. A test that stays is
+   one suite per contract, written blind from the interface and proven able to fail.
 5. **The design moved toward fewer, narrower things**: net lines down or flat for a refactor, no new
    parallel system (a fit pass shows on any new kind of thing), and patterns where they remove a
    class of bug, not as decoration (no new locator for something with one caller).

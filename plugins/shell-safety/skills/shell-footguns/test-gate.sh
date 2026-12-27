@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regression suite for the gate, including the new flag-value-glob rule.
+# Regression suite for the gate: which rule fires, and how. Expected codes: 2 blocked, 0 untouched,
+# 3 runs with a guarding prefix (whatever section it sits in). What the prefixes then DO is test-shell-guards.sh.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # GATE defaults to the plugin's hooks/bash-footgun-gate.sh (the copy shipped beside this skill), not
 # whatever is installed under $HOME. Pass GATE=<path> to test a specific copy, and prove
@@ -14,6 +15,7 @@ print(json.dumps(d))' "${TOOL:-Bash}" "$1" "${SCRIPT_FILE:-}"; }
 t() {
   exp="$1"; label="$2"; cmd="$3"
   out=$(mkjson "$cmd" | bash "$GATE" 2>&1); rc=$?
+  case "$rc$out" in 0*'"updatedInput"'*) rc=3 ;; esac   # 3 = not blocked: runs with a guarding prefix
   if [ "$rc" -eq "$exp" ]; then printf '  PASS  (rc=%s) %s\n' "$rc" "$label"; pass=$((pass+1))
   else printf '  FAIL  (rc=%s want=%s) %s\n        %s\n' "$rc" "$exp" "$label" "${out:0:110}"; fail=$((fail+1)); fi
 }
@@ -28,7 +30,7 @@ echo "COVERAGE — Monitor gets the same rules as Bash MUST BLOCK:"
 # the completion test could never fire. Rule 10 names this exact construct and never saw it, because
 # the gate short-circuited on tool_name and the settings.json matcher said "Bash" alone.
 tm 2 "Monitor: for over \$(find) word-splits"      'for f in $(find /data -name "*.log"); do tail -1 "$f"; done'
-tm 2 "Monitor: reading \$? after a formatter"       'kubectl get pods | tail -3; echo "rc=$?"'
+tm 3 "Monitor: reading \$? after a formatter"       'kubectl get pods | tail -3; echo "rc=$?"'
 tm 2 "Monitor: grep (?i) without -P"                "tail -f app.log | grep -E '(?i)error'"
 echo "MUST ALLOW — ordinary watchers are not blocked (a gate that fires on these gets switched off):"
 tm 0 "Monitor: tail piped to a line-buffered grep"  'tail -f app.log | grep -E --line-buffered "ERROR|Traceback|FAILED"'
@@ -225,9 +227,9 @@ t 0 "unpaged but only inspected"              'ldapsearch -Q -LLL -H ldap://ldap
 t 0 "counting an ldif FILE, no ldapsearch"    'grep -c "^cn:" export.ldif'
 
 echo "NEW RULE — tee masking a script's exit status MUST BLOCK:"
-t 2 "python piped to tee"                     'python3 discover.py 2>&1 | tee discover.log'
-t 2 "bash script piped to tee"                'bash run.sh | tee out.log'
-t 2 "python -u with tee -a"                   'python3 -u job.py 2>&1 | tee -a log.txt'
+t 3 "python piped to tee"                     'python3 discover.py 2>&1 | tee discover.log'
+t 3 "bash script piped to tee"                'bash run.sh | tee out.log'
+t 3 "python -u with tee -a"                   'python3 -u job.py 2>&1 | tee -a log.txt'
 
 echo "MUST ALLOW — pipefail set, or not a script:"
 t 0 "pipefail makes it honest"                'set -o pipefail; python3 x.py | tee log'
@@ -239,14 +241,14 @@ t 0 "cat into tee"                            'cat file | tee copy'
 echo
 echo
 echo "NEW RULE — \$? after a formatter pipeline MUST BLOCK: [gate:formatter-masks-exit-status]"
-t 2 "the real case: sed then exit=\$?"        'python3 check.py | sed "s/^/  /"; echo "exit=$?"'
-t 2 "awk as the last stage"                   'make test | awk "{print}"; rc=$?; exit $rc'
-t 2 "cut, status read later in the line"      'kubectl get po | cut -c1-40; [ $? -eq 0 ] && echo ok'
-t 2 "the second harness: tail masks ruff"      'ruff check . | tail -3; if [ $? -eq 0 ]; then echo "lint: clean"; fi'
+t 3 "the real case: sed then exit=\$?"        'python3 check.py | sed "s/^/  /"; echo "exit=$?"'
+t 3 "awk as the last stage"                   'make test | awk "{print}"; rc=$?; exit $rc'
+t 3 "cut, status read later in the line"      'kubectl get po | cut -c1-40; [ $? -eq 0 ] && echo ok'
+t 3 "the second harness: tail masks ruff"      'ruff check . | tail -3; if [ $? -eq 0 ]; then echo "lint: clean"; fi'
 t 2 "head is the same shape"                   'pytest -q | head -5; echo "rc=$?"'
-t 2 "third hit: sort -u masks a zero-match grep" 'grep -o "id=" f.html | sort -u; echo "rc=$?"'
-t 2 "uniq as the last stage"                   'kubectl get po | uniq; echo "rc=$?"'
-t 2 "wc, the count read as a status"           'grep -c foo f.txt | wc -l; echo "rc=$?"'
+t 3 "third hit: sort -u masks a zero-match grep" 'grep -o "id=" f.html | sort -u; echo "rc=$?"'
+t 3 "uniq as the last stage"                   'kubectl get po | uniq; echo "rc=$?"'
+t 3 "wc, the count read as a status"           'grep -c foo f.txt | wc -l; echo "rc=$?"'
 echo "MUST ALLOW — status-bearing filters, PIPESTATUS, pipefail, or no \$? read:"
 t 0 "grep IS the test being made"             'kubectl get po | grep -q Running; echo $?'
 t 0 "sort -c is a CHECK, its status is the point" 'cat f | sort -c; echo "rc=$?"'
@@ -267,7 +269,7 @@ t 0 "\$? before the pipeline, not after"      'python3 check.py; rc=$?; echo "$r
 t 0 "formatter and \$? in unrelated statements" 'ls dir | sed "s/^/  /"; echo "---"; python3 c.py > o 2>&1; echo "exit=$?"'
 t 0 "redirect, not a pipe, immediately before"  'python3 c.py > out.txt 2>&1; echo "rc=$?"'
 t 0 "formatter inside a \$( ) argument"          'bash -c "$(sed -n 1p f | sed s/a/b/)" > /dev/null; echo "rc=$?"'
-t 2 "assignment takes the substitution's status" 'n=$(python3 c.py | wc -l); echo "rc=$?"'
+t 3 "assignment takes the substitution's status" 'n=$(python3 c.py | wc -l); echo "rc=$?"'
 
 echo "NEW RULE — prints a usable answer AND fails, so both branches run: [gate:prints-and-fails-fallback]"
 t 2 "the real case: grep -c with a fallback"    'N="$(grep -c foo file || echo 0)"'
@@ -283,10 +285,15 @@ t 0 "grep -c as a condition, no fallback"       'if grep -c foo f; then echo yes
 t 0 "prose about the trap is not the trap"      'echo "grep -c X || echo 0 is a trap"'
 
 echo "NEW RULE — formatter pipeline used as a CONDITION MUST BLOCK: [gate:formatter-as-condition]"
-t 2 "the real case: merge status via tail"     'if git merge fix/x 2>&1 | tail -3; then echo CLEAN; fi'
+t 3 "the real case: merge status via tail"     'if git merge fix/x 2>&1 | tail -3; then echo CLEAN; fi'
 t 2 "head as the last condition stage"         'if pytest -q | head -5; then echo passed; fi'
-t 2 "negation does not change the trap"        'if ! make build | sed "s/^/  /"; then echo failed; fi'
-t 2 "while condition, same shape"              'while curl -s http://x | tail -1; do sleep 1; done'
+t 3 "negation does not change the trap"        'if ! make build | sed "s/^/  /"; then echo failed; fi'
+t 3 "while condition, same shape"              'while curl -s http://x | tail -1; do sleep 1; done'
+echo "pipefail is no fix where a stage stops reading early, or inside quotes: still BLOCKED"
+t 2 "sort | sed 2q, then &&"                   'sort big | sed 2q && echo went'
+t 2 "awk with exit, then &&"                   "sort big | awk 'NR==2{print; exit}' && echo went"
+t 2 "head in the middle, then &&"              'sort big | head -5 | tail -1 && echo went'
+t 2 "nested shell with options before -c"      "bash -o errexit -c 'false | tail -3 && echo CLAIMED'"
 echo "MUST ALLOW — substitution feeds a real test, status-bearing filter, or not a condition:"
 t 0 "formatter inside \$(...) feeds a test"     'if [ -n "$(rpm -qa | tail -1)" ]; then echo yes; fi'
 t 0 "backtick substitution, same shape"        'if [ "`ls | head -1`" = a ]; then echo yes; fi'
@@ -317,11 +324,11 @@ t 0 "pytest only inside a heredoc body"             $'cat >> tests/t.py <<\'E\'\
 t 2 "heredoc, then a real piped run"                $'cat >> tests/t.py <<\'E\'\ndef test_x(): pass\nE\npytest -q | tail -1; git commit -am t'
 
 echo "NEW RULE — formatter pipeline then && / || MUST BLOCK: [gate:formatter-then-and]"
-t 2 "the real case: a rejected push read as pushed" 'git push -q origin HEAD:main | tail -3 && echo "pushed to main"'
-t 2 "|| never fires either"                    'make build | tail -5 || echo "build FAILED"'
+t 3 "the real case: a rejected push read as pushed" 'git push -q origin HEAD:main | tail -3 && echo "pushed to main"'
+t 3 "|| never fires either"                    'make build | tail -5 || echo "build FAILED"'
 t 2 "head, same shape"                         'pytest -q | head -3 && echo "tests passed"'
-t 2 "sed added only to indent"                 'terraform apply | sed "s/^/  /" && echo applied'
-t 2 "tee is a formatter here too"              'helm upgrade x . | tee log && echo deployed'
+t 3 "sed added only to indent"                 'terraform apply | sed "s/^/  /" && echo applied'
+t 3 "tee is a formatter here too"              'helm upgrade x . | tee log && echo deployed'
 echo "MUST ALLOW — status-bearing filter, pipefail set, or the pipe is not before the operator:"
 t 0 "grep -q carries the status wanted"        'kubectl get po | grep -q Running && echo up'
 t 0 "grep -c likewise"                         'ls | grep -c foo && echo present'
@@ -340,12 +347,12 @@ t 0 "awk program with no pipe at all"          'awk '"'"'$1 > 0 && $2 < 5 {print
 t 0 "formatter in \$(…) as an argument"        'git commit --only $(git status --short | awk '"'"'{print $2}'"'"') -m x && git log -1'
 t 0 "same, double-quoted substitution"         'rm -f "$(ls -t | head -1)" && echo removed'
 # …but a BARE assignment's status IS the substitution's, so there the formatter's status is tested.
-t 2 "v=\$(… | tail) && — the assignment's status is tail's" 'v=$(git push 2>&1 | tail -1) && echo pushed'
-t 2 "subshell group: its status is tail's"     '(make build | tail -3) && echo built'
+t 3 "v=\$(… | tail) && — the assignment's status is tail's" 'v=$(git push 2>&1 | tail -1) && echo pushed'
+t 3 "subshell group: its status is tail's"     '(make build | tail -3) && echo built'
 # THE TWIN OF THOSE, and the reason the fix is not "blank quoted spans". Here the quote opens AFTER
 # the formatter name too, but the operator is outside it — so quoting alone cannot decide.
-t 2 "quoted sed script, then a REAL &&"        'terraform apply | sed "s/^/  /" && echo applied'
-t 2 "awk IS the formatter, then a REAL &&"     'make build | awk '"'"'{print $1}'"'"' && echo built'
+t 3 "quoted sed script, then a REAL &&"        'terraform apply | sed "s/^/  /" && echo applied'
+t 3 "awk IS the formatter, then a REAL &&"     'make build | awk '"'"'{print $1}'"'"' && echo built'
 # AND THE OTHER DIRECTION, which blanking WOULD have broken: a nested shell whose whole pipeline and
 # operator sit inside one quoted span. Caught before the fix and must stay caught after it. These
 # were untested until the fix went in — the behaviour was real but unpinned.
@@ -359,12 +366,12 @@ t 0 "git -C log through two formatters"        'git -C ~/wt/x log --oneline | so
 t 0 "cat trimmed, then ls"                     'cat notes.txt | head -20 && ls'
 t 0 "|| true after a formatter"                'make build | tail -3 || true'
 t 0 "|| : after a formatter, then more"        $'make build | tail -3 || :\necho next'
-t 2 "mutating producer, read-only follower"    'git push 2>&1 | tail -1 && git log --oneline -1'
-t 2 "read-only producer redirected to a file"  'cat x | sed s/a/b/ > y && mv y x'
-t 2 ">> to a file counts as a redirect"        'git show HEAD:f | tail -5 >> y && mv y f'
-t 2 "git diff --exit-code: the status is the point" 'git diff --exit-code | tail -1 && echo clean'
+t 3 "mutating producer, read-only follower"    'git push 2>&1 | tail -1 && git log --oneline -1'
+t 3 "read-only producer redirected to a file"  'cat x | sed s/a/b/ > y && mv y x'
+t 3 ">> to a file counts as a redirect"        'git show HEAD:f | tail -5 >> y && mv y f'
+t 3 "git diff --exit-code: the status is the point" 'git diff --exit-code | tail -1 && echo clean'
 t 2 "grep stage: its status may be the point"  'git log | grep fix | head -1 && git revert --no-edit HEAD'
-t 2 "tee writes a file"                        'git log | tee log.txt && echo ok'
+t 3 "tee writes a file"                        'git log | tee log.txt && echo ok'
 t 2 "|| fallback after a read-only listing"    'cat app.cfg | head -60 || find . -name app.cfg'
 t 2 "test run trimmed, then commit"            'pytest -q | tail -1 && git commit -am wip'
 
@@ -373,24 +380,24 @@ echo "git commit, then a git push that runs regardless: [gate:commit-then-push-u
 # shipped nineteen earlier, untested commits. Replayed, this pair was 402 of the 427 hits of the
 # broader any-mutator-then-mutator rule it replaced, and the rest were mostly false positives
 # (`kubectl create ns x 2>/dev/null; kubectl apply`, `git tag -l; git push --tags`).
-t 2 "the incident: commit; push"               'git commit -q --only a.py -m x; git push -q origin HEAD:main'
-t 2 "newline spelling"                         'git commit -q -F msg.txt
+t 3 "the incident: commit; push"               'git commit -q --only a.py -m x; git push -q origin HEAD:main'
+t 3 "newline spelling"                         'git commit -q -F msg.txt
 git push -q'
-t 2 "a read-only step between does not help"   'git commit -m x; git log -1; git push'
-t 2 "&& before the commit does not guard it"   'cd repo && git commit -m x; git push'
-t 2 "a push in an if condition after"          'git commit -m x; if git push; then echo ok; fi'
-t 2 "git -C on both"                           'git -C repo commit -m x; git -C repo push'
-t 2 "git -c and --git-dir options"             'git -c user.name=a commit -m x; git --git-dir=r/.git push'
-t 2 "env assignment before git"                'GIT_EDITOR=true git commit -q; git push'
-t 2 "nested quotes in an earlier assignment"   $'x="$(echo \'a"b\')"; git commit -m x; git push'
-t 2 "a here-string earlier is not a heredoc"   'grep -q foo <<< "hello world"
+t 3 "a read-only step between does not help"   'git commit -m x; git log -1; git push'
+t 3 "&& before the commit does not guard it"   'cd repo && git commit -m x; git push'
+t 3 "a push in an if condition after"          'git commit -m x; if git push; then echo ok; fi'
+t 3 "git -C on both"                           'git -C repo commit -m x; git -C repo push'
+t 3 "git -c and --git-dir options"             'git -c user.name=a commit -m x; git --git-dir=r/.git push'
+t 3 "env assignment before git"                'GIT_EDITOR=true git commit -q; git push'
+t 3 "nested quotes in an earlier assignment"   $'x="$(echo \'a"b\')"; git commit -m x; git push'
+t 3 "a here-string earlier is not a heredoc"   'grep -q foo <<< "hello world"
 git commit -m x
 git push'
-t 2 "case...esac earlier, then commit; push"   'case $x in (a) echo;; esac; git commit -m x; git push'
-t 2 "\${x:-\\}} brace in a variable"            'echo ${x:-\}}; git commit -m x; git push'
-t 2 "inside a function body"                   'f() { git commit -m x; git push; }; f'
-t 2 "inside a subshell"                        '( cd repo; git commit -m x; git push )'
-t 2 "inside a nested brace block"              'if true; then { git commit -m x; git push; }; fi'
+t 3 "case...esac earlier, then commit; push"   'case $x in (a) echo;; esac; git commit -m x; git push'
+t 3 "\${x:-\\}} brace in a variable"            'echo ${x:-\}}; git commit -m x; git push'
+t 3 "inside a function body"                   'f() { git commit -m x; git push; }; f'
+t 3 "inside a subshell"                        '( cd repo; git commit -m x; git push )'
+t 3 "inside a nested brace block"              'if true; then { git commit -m x; git push; }; fi'
 echo "MUST ALLOW — not commit-then-push, or guarded:"
 t 0 "commit && push is the fix"                'git commit -m x && git push'
 t 0 "&& then a newline"                        'git commit -m x &&
@@ -401,13 +408,13 @@ t 0 "line continuation into &&"                'git commit \
 t 0 "commit || exit, then push"                'git commit -m x || exit 1; git push'
 t 0 "&& chain inside a subshell"               '( cd repo && git commit -m x && git push )'
 # The Bash tool runs commands where errexit is ignored, so `set -e` guards nothing.
-t 2 "set -e before a function body"            'set -e; f() { git commit -m x; git push; }; f'
-t 2 "set -e inside the function body"          'f() { set -e; git commit -m x; git push; }; f'
+t 3 "set -e before a function body"            'set -e; f() { git commit -m x; git push; }; f'
+t 3 "set -e inside the function body"          'f() { set -e; git commit -m x; git push; }; f'
 t 0 "commit as an if condition"                'if git commit -m x; then git push; fi'
 t 0 "status read between the two"              'git commit -m x; rc=$?; git push'
 t 0 "status echoed between the two"            'git commit -m x; echo rc=$?; git push'
-t 2 "set -e does not guard (tool ignores errexit)" 'set -e; git commit -m x; git push'
-t 2 "set -euo pipefail, newline form"          'set -euo pipefail
+t 3 "set -e does not guard (tool ignores errexit)" 'set -e; git commit -m x; git push'
+t 3 "set -euo pipefail, newline form"          'set -euo pipefail
 git commit -m x
 git push'
 # A script FILE (script-lint) runs as `bash <file>`, where errexit does stop on failure.
@@ -630,15 +637,11 @@ t 0 "bulk cp IN from a bundle"                    'cp /tmp/claude-transfer/x.md 
 t 0 "write somewhere that is not a memory"        'echo hi > /tmp/scratch/notes.md'
 t 0 "'tee' inside a grep pattern, reading a skill" "grep -n 'tee-masks' ~/.claude/skills/x/instance.json"
 t 2 "sudo tee -a into a skill"                    'echo x | sudo tee -a ~/.claude/skills/x/SKILL.md'
-# KNOWN OVER-TRIGGER, ASSERTED ON PURPOSE so the verdict is executable and nobody re-derives it.
-# A skill path as a `cp` SOURCE plus a Python write to a SCRATCH path blocks, because the Python
-# branch fires on the conjunction and cannot prove the two refer to one file. Narrowing it would
-# need the path adjacent to the write, and the real shape puts the path in a variable — so the
-# narrowing buys a false negative in exactly the case worth catching. Fires; the finding
-# text was corrected to stop claiming a target it has not established. Split the command to proceed.
-t 2 "cp SOURCE is a skill path + a python write to /tmp (over-trigger, deliberate)" $'cp ~/.claude/skills/shell-footguns/SKILL.md /tmp/x/ && python3 - <<PY\nimport pathlib\npathlib.Path("/tmp/x/out.md").write_text("hi")\nPY'
-# The two halves separately must NOT block — that is what makes the case above a CONJUNCTION rule
-# rather than either half being enough, and it is the control that would catch an over-broad edit.
+# A skill path that is only an argument to cp/cat/grep/... is not what the Python writes. A path anywhere
+# else still blocks on the conjunction: the real shape builds the target in a variable.
+t 0 "cp SOURCE is a skill path + a python write to /tmp (not what Python writes)" $'cp ~/.claude/skills/shell-footguns/SKILL.md /tmp/x/ && python3 - <<PY\nimport pathlib\npathlib.Path("/tmp/x/out.md").write_text("hi")\nPY'
+t 2 "python3 -c writing the path itself"          "python3 -c \"open('$HOME/.claude/memory/x.md','w').write('hi')\""
+t 2 "the path is the script's argument"           $'python3 - ~/.claude/memory/x.md <<PY\nimport sys\nopen(sys.argv[1],"w").write("hi")\nPY'
 t 0 "the cp half alone"                           'cp ~/.claude/skills/shell-footguns/SKILL.md /tmp/x/'
 t 0 "the python-write half alone"                 $'python3 - <<PY\nimport pathlib\npathlib.Path("/tmp/x/out.md").write_text("hi")\nPY'
 
@@ -765,6 +768,7 @@ ta() {
   out=$(python3 -c 'import json,sys; d={"tool_name":"Bash","tool_input":{"command":sys.argv[1]}}
 if sys.argv[2]: d["agent_id"]=sys.argv[2]
 print(json.dumps(d))' "$cmd" "$aid" | bash "$GATE" 2>&1); rc=$?
+  case "$rc$out" in 0*'"updatedInput"'*) rc=3 ;; esac   # 3 = not blocked: runs with a guarding prefix
   if [ "$rc" -eq "$exp" ]; then printf '  PASS  (rc=%s) %s\n' "$rc" "$label"; pass=$((pass+1))
   else printf '  FAIL  (rc=%s want=%s) %s\n        %s\n' "$rc" "$exp" "$label" "${out:0:110}"; fail=$((fail+1)); fi
 }
@@ -794,12 +798,12 @@ ta 2 "real run after a quoted |"           "echo 'a|b'; pytest -q" a1
 ta 2 "real run piped, still blocks"        "pytest -q | tail -3" a1
 
 echo "cd-semicolon-then-git-write MUST BLOCK:"
-t 2 "the incident, verbatim in shape"        'git worktree add -q ~/wt/x br 2>&1 | tail -1; cd ~/wt/x && git rebase -q origin/main; git push -q origin br'
-t 2 "cd && x; git push (the && chain ends in ;)"  'cd ~/wt/x && make; git push origin br'
-t 2 "cd; git push"                           'cd ~/wt/x; git push origin br'
-t 2 "cd newline git commit"                  $'cd ~/wt/x\ngit commit -m wip'
-t 2 "cd; later git reset after other work"   'cd /srv/repo; make test; git reset --hard origin/main'
-t 2 "cd; git worktree remove"                'cd ~/wt; git worktree remove x --force'
+t 3 "the incident, verbatim in shape"        'git worktree add -q ~/wt/x br 2>&1 | tail -1; cd ~/wt/x && git rebase -q origin/main; git push -q origin br'
+t 3 "cd && x; git push (the && chain ends in ;)"  'cd ~/wt/x && make; git push origin br'
+t 3 "cd; git push"                           'cd ~/wt/x; git push origin br'
+t 3 "cd newline git commit"                  $'cd ~/wt/x\ngit commit -m wip'
+t 3 "cd; later git reset after other work"   'cd /srv/repo; make test; git reset --hard origin/main'
+t 3 "cd; git worktree remove"                'cd ~/wt; git worktree remove x --force'
 echo "cd-semicolon-then-git-write MUST ALLOW:"
 t 0 "cd && git push (chained)"               'cd ~/wt/x && git push origin br'
 t 0 "cd; git status"                         'cd ~/wt/x; git status'
@@ -811,7 +815,7 @@ t 0 "git write only mentioned in quotes"     'cd ~/wt/x; echo "then git push lat
 t 0 "git write BEFORE the cd"                'git push origin br; cd ~/wt/x; ls'
 t 0 "cd; git merge-base is read-only"        'cd ~/wt/x; git merge-base --is-ancestor a b && echo yes'
 t 0 "cd; git merge-tree is read-only"        'cd ~/wt/x; git merge-tree --write-tree a b'
-t 2 "cd; merge-base, then a real merge"      'cd ~/wt/x; git merge-base a b; git merge origin/main'
+t 3 "cd; merge-base, then a real merge"      'cd ~/wt/x; git merge-base a b; git merge origin/main'
 
 echo "SYNC — every gate rule is documented and vice versa:"
 sync_out=$(python3 - <<'SYNCPY'

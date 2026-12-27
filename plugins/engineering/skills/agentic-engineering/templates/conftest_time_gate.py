@@ -27,7 +27,7 @@ Adopting it into an existing suite, add a non-failing readout of every test over
 gate charges it (pytest's --durations include shared-fixture setup the gate subtracts), seed HELD
 from that readout over several CI runs, and watch main's next few runs before calling it done:
 one run under-holds, and a ceiling flaking on main skips the release. Never raise one to let
-a test through; speed it up or split it. HELD and HELD_FIXTURES start
+a test through; ask whether it should exist, then speed it up. HELD and HELD_FIXTURES start
 empty and may only shrink: each entry carries its own measured ceiling (worst seen run plus
 headroom), so a held test can't quietly get slower, and an entry leaves when it's fixed. A
 deliberately slow scheduled run sets TEST_CEILING_S and
@@ -118,7 +118,8 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
         report.longrepr = (
             f"{item.nodeid} took {spent:.2f}s wall clock including setup and teardown "
             f"(shared fixtures excluded), over the {CEILING_S}s per-test ceiling "
-            f"(tests/time_gate.py): speed it up or split it"
+            f"(tests/time_gate.py): delete it if nothing would break unnoticed without it, else make it "
+            f"faster; splitting it saves nothing"
         )
 
 

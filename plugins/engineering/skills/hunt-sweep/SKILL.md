@@ -1,6 +1,6 @@
 ---
 name: hunt-sweep
-description: "Run the standing whole-stack hunt over a repo — correctness, performance and security lanes — and land each confirmed finding test-first. Use when the user asks to \"run the bug hunts\", \"hunt for bugs and optimizations\", \"a bug hunt and a perf hunt\", \"add a security hunt\", or repeats that standing instruction. Hunter method is bug-hunt."
+description: "Run the standing whole-stack hunt over a repo — correctness, performance and security lanes — and land each confirmed finding with its proof. Use when the user asks to \"run the bug hunts\", \"hunt for bugs and optimizations\", \"a bug hunt and a perf hunt\", \"add a security hunt\", or repeats that standing instruction. Hunter method is bug-hunt."
 ---
 
 # Hunt sweep
@@ -8,7 +8,7 @@ description: "Run the standing whole-stack hunt over a repo — correctness, per
 The standing instruction this encodes: **two or three lanes, every layer, duplicated, proven,
 landed.** The
 hunter's own method lives in `bug-hunt`; how to brief and size agents lives in `fanout-craft`; how
-findings land lives in `agentic-engineering` ("Bug hunts land findings-first"). Load all three before
+findings land lives in `agentic-engineering` (§5, Tests). Load all three before
 dispatching. This file is only the shape of the run.
 
 **Check `repo-llm-stance` first.** In a repo whose owner hand-writes the code and wants the LLM as advisor only, stop at the
@@ -121,11 +121,12 @@ usual setup".
    recorded decision) goes to the user once as a recommendation; whatever they choose, the outcome
    this session is the doc made true (the false design claim corrected, the queue item written with the
    measured figures), not the build.
-   **Land findings-first** on the integration branch, via writer agents (2–3 max, each in its own
-   worktree and database, per `fanout-craft`): a strict `xfail` test asserting the wanted behaviour,
-   committed alone; the fix is a separate commit that flips it. Run the agentic-engineering
-   conformance review on each writer's commits before they join the branch. Performance fixes follow
-   `references/oracles/performance.md`'s *Proof* and *a fix can move cost* rules (count-asserting tests,
+   **Land each fix with its proof** on the integration branch, via writer agents (2–3 max, each in its own
+   worktree and database, per `fanout-craft`): the hunter's repro red before the fix and green after, both
+   outputs in the commit text. The repro is thrown away unless it meets the bar for a kept test
+   (`agentic-engineering` §5); a hunt that leaves a test for every finding is how suites swell. Run the
+   agentic-engineering conformance review on each writer's commits before they join the branch. Performance fixes follow
+   `references/oracles/performance.md`'s *Proof* and *a fix can move cost* rules (counts before and after,
    the most-opened path timed before and after); put both in the writer's brief.
    **A fix to a scheduled job's write path gets a multi-run simulation by a fresh agent** before the
    MR: three consecutive runs through the real pass, state persisted between them, counting writes per

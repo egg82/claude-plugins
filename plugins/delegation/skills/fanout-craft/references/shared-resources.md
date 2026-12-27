@@ -28,7 +28,8 @@ push that starts a pipeline, a burst of API calls. Not before reads, small edits
    them, overnight especially: a peer idle for hours, or an older session in the same repo as a newer one, is
    finished. Its work lives in its successor, which is the one to talk to, or in a handoff file. A message to a
    finished session wakes it on a stale context, and it may act on it.
-2. Look at the resource itself: `uptime` (load against the core count), `free -g`, `podman ps` (whose containers),
+2. Look at the resource itself: `uptime` (load against the core count; processes in D state inflate the load average, so count runnable
+   threads too, `ps -eLo stat | grep -c '^R'`), `free -g`, `podman ps` (whose containers),
    the CI pipelines running or pending on the shared runners.
 3. If both say there's room, go. If a busy peer's work competes for the same resource, `SendMessage` it with what
    you're about to start, how heavy it is and for how long, and agree an order. Tell it again when you're done.
