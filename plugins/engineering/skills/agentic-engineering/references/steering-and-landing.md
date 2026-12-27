@@ -7,10 +7,11 @@ deciding who edits the shared docs. Queue layout on a forge: `references/forge-q
 
 - **Structure and behaviour in separate commits.** A refactor, port or move lands byte-identical first,
   proven by identical fixtures, frames, `openapi.json` or hashes. Any fix found on the way is its own
-  later commit with its own test.
+  later commit with its own proof.
 - **Pin before you split.** Run a mutation pass on the code about to move and add directed tests for the
   survivors, in the commit before the split. The split is then checked by tests already proven able to
-  fail; in one agent-built app, existing tests had missed 50 of 73 such mutants.
+  fail; in one agent-built app, existing tests had missed 50 of 73 such mutants. Once the split is in, the pins go,
+  but for those that `references/tests.md`, "Whether to keep one", would keep.
 - **When patches pile up, re-plan or delete.** About ten patches to one behaviour mean the design can't
   express the requirement. Re-specify in prose and replace, keeping the old bug detectors as acceptance
   tests. A third cosmetic tweak to the same feature asks "should this exist?" Several fix chains in
@@ -19,7 +20,7 @@ deciding who edits the shared docs. Queue layout on a forge: `references/forge-q
   licence to delete cosmetic compatibility paths.
 - **Ceremony scales with the task.** A new system gets interface first, a design note with "Rejected,
   and why", then an implementer and a blind test writer in parallel worktrees, with ambiguities logged to
-  a gaps file. A one-sentence change just gets made, with its test.
+  a gaps file. A one-sentence change just gets made, and shown to work.
 
 ## 8. Steering the agent
 
@@ -43,7 +44,7 @@ deciding who edits the shared docs. Queue layout on a forge: `references/forge-q
   not parallelism: overnight on one large rework, the orchestrator caught its writers' behaviour change in a
   structure commit, a ledger workaround and a shared database, all of which a single agent would have
   waved through in its own work. A change you can state in one sentence that the gates already cover
-  just gets made, with its test. Mechanics are in `fanout-craft`: one task per fresh agent from the
+  just gets made, and shown to work. Mechanics are in `fanout-craft`: one task per fresh agent from the
   queue, writers capped at 2-3, each in its own worktree and database. The gates are what make
   parallel writers safe in one repo; without them, keep to one writer.
 - **Keep the pipeline parallel.** An orchestrator's queue drifts into running one item at a time, and each wait looks

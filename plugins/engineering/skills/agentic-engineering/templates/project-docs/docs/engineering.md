@@ -29,7 +29,7 @@ through the service locator, with a Null Object default; callers never import th
 - **A rule that can be a gate is one** (see below). Prose rules drift; gated rules hold.
 - **Comments only where an implementer needs them:** API surfaces carry their contract; implementation carries
   only "this looks optimizable but isn't, because...". History goes in the commit and `decisions.md`.
-- **A refactor goes in byte-identical first**; a fix found on the way is its own commit, with its own test.
+- **A refactor goes in byte-identical first**; a fix found on the way is its own commit, with its own proof.
 
 ## Structural gates
 
@@ -54,11 +54,12 @@ docs-only PR about one. A unit test costs milliseconds. Each CI job's timeout is
 ceiling covers setup, call and teardown (`app/tests/time_gate.py`, registered from `conftest.py`).
 
 <!-- The risk tiers, named with this project's own modules. -->
-Test depth follows risk:
+A check is throwaway: show that the change works, then delete the check. One is kept only where the break would be silent
+or can't be undone, and goes when its rule does. A fixed bug gets no test of its own. What is kept, by tier:
 
-| Tier | Code | Tests |
+| Tier | Code | Kept tests |
 |---|---|---|
-| Logic | silent or data-losing: the importer, scaling and unit conversion, the meal-plan scheduler, permissions | test-first, behaviour-level, blind where it is a contract |
+| Logic | silent or data-losing: the importer, scaling and unit conversion, the meal-plan scheduler, permissions | one of each rule over many cases, blind where it is a contract |
 | Glue | routes, registrations, config plumbing | one smoke test per entry point |
 | UI | pages and components | render and look; no snapshot assertions |
 | Scripts | one-off tools | none |

@@ -43,6 +43,8 @@ matching commands as Claude Code would:
   prompt back; its stderr goes to the model instead.
 - **Environment:** `CLAUDE_PLUGIN_ROOT` is the pack's directory. `AGENT_HARNESS` is `pi` or `opencode`.
 - **Before a tool call:** exit 2 blocks the call, and stderr is the reason the model sees.
+  A hook can't rewrite the call here (`updatedInput` is ignored), so `bash-footgun-gate` blocks where in Claude
+  Code it would add a guard line and let the command run.
 - **After a tool call:** a hook's `hookSpecificOutput.updatedToolOutput` replaces the output the model sees.
   Exit 2 appends stderr to that output.
 - **Anything else:** any other exit, a crash, or a timeout is ignored, as Claude Code ignores it. An entry's
@@ -186,4 +188,4 @@ Treat a secret that reached a terminal as exposed, in any harness. The redaction
 - `adapters/claude-hooks/as-gate.mjs` lets an existing hook suite run through the adapter unchanged. The
   `shell-footguns` suite, for example, takes a `GATE=` script; its header shows how. Expect its Monitor cases
   and its skill-sync checks to fail that way: there is no Monitor tool outside Claude Code, and the sync check
-  reads the gate file itself.
+  reads the gate file itself. The cases that expect code 3 (a rewrite) fail too, with 2: here they block.

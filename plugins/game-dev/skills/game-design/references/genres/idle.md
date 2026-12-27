@@ -8,6 +8,9 @@ several talks; Spiel et al. and Buergi are the only research on the genre's desi
 
 ## The return is the reward moment
 
+What a return should sound like, and the tenth one that day: `references/sound-and-music.md`, "Idle, cozy, browser and
+phone games".
+
 - Constant growth means no need to play constantly; a check-in makes "a celebratory moment every time that you
   return"; "the longer you're away from the game, the greater your incentive to return"; idle games act as a "natural
   energy system" (practitioner, Game Developer write-up of Pecorella's GDC talk). The speaker called Egg Inc's 2-hour

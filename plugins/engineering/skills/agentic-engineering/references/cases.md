@@ -20,7 +20,7 @@ open-work list before copying one of its files as an example.
 - **Never raise a held count:** agents raised them twice.
 - **Word-matching gates over prose:** an audit found dozens of them, and they were banned in CLAUDE.md.
 - **Null Object hid missing wiring.**
-- **Findings-first bug hunts:** a strict xfail, then the fix.
+- **Findings-first bug hunts:** a strict xfail, then the fix (since dropped: `tests.md`).
 - **Fix chains that ended in deletion:** two features whose repeated fixes ended with the feature removed.
 - **Weak self-written tests:** about thirty surviving mutants; a blind property test found an undo bug.
 - **Rates in code, not prompts:** an LLM drafting customer follow-up emails was told in prose how often to offer

@@ -90,7 +90,8 @@ what you created by name or ID, or prune with `--filter label=<yours>`.
 With `;` (or a newline) the rest of the string runs regardless, so `git worktree add ... ; cd ~/wt/x && git rebase ...; git push ...`
 rebased and pushed the main clone after the worktree add failed (twice). `cd x && a; git push` is the same trap:
 a failed cd skips only its own `&&` chain, and the `;` starts a fresh statement. Chain with `&&` after the `cd`,
-or write a script with `set -euo pipefail`. `cd x || exit 1;` and read-only git (`status`, `log`, `diff`, `fetch`) are allowed.
+or write a script with `set -euo pipefail`. In the Bash tool the gate lets it run under `shell-guards.sh`, which
+refuses the git write only when the `cd` failed. `cd x || exit 1;` and read-only git (`status`, `log`, `diff`, `fetch`) are allowed.
 
 ## stdin never attached: `exec` without `-i` [gate:exec-stdin-without-i]
 

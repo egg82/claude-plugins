@@ -12,6 +12,11 @@ or a person's own writing exists, that is the target.
 in one study Claude and Gemini rewrites kept less of the author's style than GPT's (measured, snippet, model
 versions unrecorded, https://arxiv.org/pdf/2604.22142).
 
+**Once a piece has been written with care and read, stop polishing it.** A pass over finished text to fix a
+counted pattern can make single passages worse while the count improves. Change a finished line only when
+it is wrong or unclear. Meet a count by cutting, or by moving what stands beside what. And test the revision blind,
+old beside new in random order, before calling it better: the count it was written for will always have improved.
+
 ## 1. Substance
 
 - **Verify or cut** every number, name, quote and citation the draft can't support (practitioner,

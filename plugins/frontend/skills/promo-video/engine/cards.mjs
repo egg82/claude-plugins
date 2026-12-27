@@ -53,7 +53,8 @@ export function card({ ms, markup, voice, pops = [] }) {
         <style>${CSS}</style></head><body></body></html>`, { waitUntil: "networkidle" });
       await page.evaluate((f) => Promise.all(["500", "600", "750"].map((w) => document.fonts.load(`${w} 40px '${f}'`))), FONT);
       // A card set in a fallback font looks like a mistake; fail instead of filming it.
-      if (!(await page.evaluate((f) => document.fonts.check(`750 40px '${f}'`), FONT))) throw new Error(`${FONT} did not load`);
+      // Not fonts.check(): that is true when the stylesheet never arrived and no such face exists.
+      if (!(await page.evaluate((f) => [...document.fonts].some((x) => x.family.replace(/['"]/g, "") === f && x.status === "loaded"), FONT))) throw new Error(`${FONT} did not load`);
     },
     async act(page, d) {
       await page.evaluate((h) => (document.body.innerHTML = h), markup);

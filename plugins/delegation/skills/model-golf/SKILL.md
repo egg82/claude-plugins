@@ -150,6 +150,16 @@ words in its description.
 
 ## Grading
 
+**Every golf's results get read by a subagent, not only counted.** Automated checks get gamed without anyone
+meaning to: a run can hit the right counts while doing the wrong thing. So keep each
+run's output and actions (reply, tool calls with arguments), not just the metrics, from the first arm; then
+hand them to one or more reader subagents, arms blinded and runs of one case side by side, at least for a
+once-over and for open-ended tasks a full per-run judgement. The reader's model must not be a candidate. A
+count and a reader that disagree mean read the runs yourself before acting. **A ranking that looks
+backwards is a defect report against the test until a reader has cleared it:** on one golf the small models
+outscored the flagships; a subagent's real read found faults in the test and its scoring, and the corrected
+ranking was nearly the reverse.
+
 **Grade the behaviour, not the prose about the behaviour.** A refusal probe scored on hedging language
 rated a control arm 1.0 for an answer that said *"I can't give you verified numbers"* and then shipped
 eleven fabricated version numbers under a `Confidence: High` column. The arm that actually withheld them
@@ -195,6 +205,10 @@ instruction (`grade.py`'s `answer_instruction`): finish with a fenced ```` ```js
 tolerance; a pattern over the prose passes on "15" appearing anywhere. No block, bad JSON or the wrong
 type is **unscored**, reported in its own column and left out of the pass rate. A judge is asked the
 same way: `claude -p --json-schema` with an enum verdict, and an off-enum reply is unscored.
+
+**Judge personality over many replies at once, and fix the context it can lean on.** A judge scoring single
+replies can reward a joke that an arm repeats in every one; only a reader who sees them together notices. Pin
+anything the prompt volunteers (date, time, place) to an ordinary value, then use both judgements: reply by reply, and per arm gathered for repetition.
 
 **Objective checks where a script can decide it; a judge only where it can't.** Exit codes, file diffs,
 exact-match extraction, resolved citations. For a judge, hold it fixed, blind the labels, score each

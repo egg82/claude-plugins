@@ -77,7 +77,8 @@ Each step's worked detail and incidents are in the reference named in "Which ref
    - **Check the restore's SCOPE:** before each seed assert the fix is present and the suite is green
      before the mutation; commit the fix first and revert only the file you mutated. (Incident:
      `references/controls-that-lie.md`.)
-   - Survivors are the real findings (5 of 19 seeded faults survived a suite that looked good).
+   - Survivors are the real findings (5 of 19 seeded faults survived a suite that looked good). A finding is
+     not an order for a test: whether one is worth its upkeep is `agentic-engineering` §5.
 6. **The harness can report, and cannot hurt you.** Print failure output; bound the run, reap helpers
    by group not PID; **poll, never sleep** (async-wait ~45% of flaky causes; polling removes ~55%); a
    race test asserts the invariant, not one interleaving. Bash harness traps:

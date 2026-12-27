@@ -31,8 +31,8 @@ for kv in "$@"; do dnf -y -q install "kernel-ml-devel-${kv}" >/dev/null; done
 dnf -y -q install gcc make elfutils-libelf-devel dkms >/dev/null
 dnf -y -q config-manager --add-repo https://developer.download.nvidia.com/compute/cuda/repos/rhel9/x86_64/cuda-rhel9.repo
 dnf -y -q module reset nvidia-driver >/dev/null
-dnf -y -q module enable nvidia-driver:latest-dkms >/dev/null
-dnf -y -q install nvidia-kmod-common kmod-nvidia-latest-dkms >/dev/null
+dnf -y -q module enable nvidia-driver:open-dkms >/dev/null
+dnf -y -q install nvidia-kmod-common kmod-nvidia-open-dkms >/dev/null
 nver="$(find /usr/src -maxdepth 1 -name 'nvidia-*' -printf '%f\n' | sort -V | tail -n1 | sed 's/^nvidia-//')"
 for kv in "$@"; do
   kver="${kv}.x86_64"

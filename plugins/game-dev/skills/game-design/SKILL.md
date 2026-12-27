@@ -1,6 +1,6 @@
 ---
 name: game-design
-description: "Game design for any genre and gamified apps. Use when designing or reviewing fun, game feel, controls, polish; 'dopamine' claims; onboarding, players stuck on how to progress, hidden unlocks; rewards, streaks; currencies, cost or XP curves, balance; costs paid in health, sanity, years or sleep, upkeep and renewals, calendar slots and deadlines; difficulty, failure, checkpoints; loot, odds, pity timers; multiplayer, leaderboards; choices and consequences, dilemmas, promises; genre conventions (roguelike, idle/prestige, puzzle, story, cozy, shop/counter games, spoilers); playtests; quality-of-life vs friction, hand-holding; a HUD, touch controls, settings. NOT game prose (writing-craft) or data dashboards (ui-craft)."
+description: "Game design for any genre and gamified apps. Use when designing or reviewing fun, game feel, controls, polish; 'dopamine' claims; onboarding, players stuck on how to progress, hidden unlocks; rewards, streaks; currencies, cost or XP curves, balance; costs paid in health, sanity, years or sleep, upkeep and renewals, calendar slots and deadlines; difficulty, failure, checkpoints; loot, odds, pity timers; multiplayer, leaderboards; choices and consequences, dilemmas, promises; genre conventions (roguelike, idle/prestige, puzzle, story, cozy, shop/counter games, spoilers); playtests; quality-of-life vs friction, hand-holding; a HUD, touch controls, settings; music and sound: when it plays, repeats, stops or fits the moment. NOT game prose (writing-craft), data dashboards (ui-craft) or choosing audio files (audio-curation)."
 ---
 
 # Game design
@@ -37,6 +37,7 @@ an economy or a pacing change gets the whole loop.
 | What makes it fun, MDA, flow, "dopamine", player types (Bartle, Hexad), core and compulsion loops | `references/fun.md` |
 | Control feel, input latency, coyote time, hit-stop, button states, haptics, UI sound, silhouette and colour readability, polish | `references/feel-and-look.md` |
 | Juice, effects, response time, screen shake, flashes, reduced motion, feedback for background progress | `references/feedback.md` |
+| Music and sound: when music plays or stops, repetition, silence, tracks that don't fit the moment, adaptive music with or without stems, placing cues on chosen moments (spotting), making a soundtrack sound like one thing, ambience, sound priority, themes, mute and volume settings | `references/sound-and-music.md` |
 | Tutorials, first-session teaching, hints, popups, when to explain a mechanic, skippable or missable lessons, glows vs words, teaching a change as it happens | `references/onboarding.md` |
 | "I don't know how to progress": goals, unlock conditions, which bar moves the story, hidden waits, yellow paint and route marking | `references/progress.md` |
 | Rewards, streaks, curiosity gaps, return visits, session and week pacing, "one more turn", decisions without a fail state | `references/motivation.md` |

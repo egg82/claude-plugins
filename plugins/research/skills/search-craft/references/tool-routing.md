@@ -12,7 +12,7 @@ one fails here.
 | **WebSearch** | general web, finding canonical docs. Better index than the local SearXNG for open-web questions — it found kernel.org docs SearXNG missed entirely |
 | **SearXNG bangs** | indexes WebSearch doesn't cover: Hacker News, man pages, package registries, Docker Hub, arXiv, PubMed, Semantic Scholar, Lemmy, lobste.rs, NVD |
 | **SearXNG + yandex** | anything needing **honoured quotes or `site:`** |
-| **`curl`** | Reddit, Discourse forums, Stack Exchange API, any site with a JSON endpoint |
+| **`curl`** | Reddit (via the Arctic Shift API, § Reddit), Discourse forums, Stack Exchange API, any site with a JSON endpoint |
 | **`gh` / `glab`** | GitHub and GitLab — real APIs beat searching for them |
 | **`repo1.maven.org/maven2/<group/path>/<artifact>/maven-metadata.xml`** | Maven artifact existence and latest version. **Not** `search.maven.org/solrsearch`: its index is stale (it has reported a published artifact NOT FOUND, and year-old versions for others) |
 | **Chrome** | last resort: anti-bot walls and anything needing a login |
@@ -145,15 +145,33 @@ search, and immediate retry lengthens the suspension. The move is to **notice**:
 tells you the pool degraded, so report "4 of 6 engines were down" instead of passing off a thin
 result set as a finding. That detection is the one thing WebSearch genuinely cannot do.
 
-## Reddit — plain curl, no browser
+## Reddit — Arctic Shift first; old.reddit HTML is walled now
+
+**As of 2026-12-13 the old.reddit route below is dead**: search, threads and `.rss` all return
+HTTP 200 with a ~340KB "Welcome to Reddit" wall and no results (the query text appears only inside
+a login-redirect URL, so a keyword count on the page is not proof of content). Claude-in-Chrome
+refuses reddit.com outright ("not allowed due to safety restrictions"). What worked that day,
+current to within days:
+
+    # posts: title= is cheap; query= (full text) on a big sub returns 422 "Timeout. Maybe slow down a bit"
+    curl -s 'https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=<sub>&title=<word>&limit=100&sort=desc'
+    # comments for one thread: the tree endpoint, NOT comments/search?link_id= (timed out)
+    curl -s 'https://arctic-shift.photon-reddit.com/api/comments/tree?link_id=t3_<id>&limit=200'
+
+Errors come back as JSON `{"error": ...}` with a 4xx, so check `.error`, not just the body. It rate
+limits: a burst of ~20 calls got 429 `Too many requests`; it sends `x-ratelimit-reset`, and one call
+every ~8s after a 20s pause went clean. One title word per sub and filter locally beats many
+narrow queries. Search the subs where the question is asked (an advice sub, not the general one for the topic).
+
+The previous route, kept for when the wall lifts (it worked through 2026-11):
 
     curl -sL -A '<browser UA>' 'https://old.reddit.com/search?q=<terms>&sort=new&t=year'
     curl -sL -A '<browser UA>' 'https://old.reddit.com/r/<sub>/comments/<id>/'
 
-Verified: search → 200, thread → 200 with the full comment tree. Strip tags and read it.
 Search params: `q`, `sort=new|top|relevance`, `t=day|week|month|year|all`, `restrict_sr=on`.
+Check `<title>` before parsing: "Welcome to Reddit" means walled.
 
-**Reddit's own search is better than its reputation** — current to within hours, correctly scoped.
+While that route worked, Reddit's own search was current to within hours and correctly scoped.
 Its weakness is ranking title-matching *question* threads above answer quality, so sort by Top
 rather than trusting rank order. It has no comment search and caps around 250 results.
 
@@ -173,29 +191,29 @@ quota on pages you already have.
 
 | route | result |
 |---|---|
-| **`curl` on `old.reddit.com` HTML** | **200 — full content, search and threads** |
-| `curl` on the same path + `.json` | **403** — the API is blocked, the HTML is not |
-| `www.reddit.com` | SPA shell, no content without JS |
+| **Arctic Shift API** (`curl`) | **200, JSON, current** — posts and comment trees (2026-12-13) |
+| `curl` on `old.reddit.com` HTML and `.rss` | 200 but a "Welcome to Reddit" wall since 2026-12; was full content before |
+| `curl` on the same path + `.json` | **403** — the API is blocked |
+| `www.reddit.com` | SPA shell; `www.reddit.com/search.rss` 404, `/r/<sub>/search.rss` 429 |
 | `WebSearch(allowed_domains=["reddit.com"])` | hard error — blocked at the tool layer |
 | `WebFetch` on reddit.com / old.reddit.com | refused at the tool layer |
-| `safereddit.com`, redlib mirrors | HTTP **200** — Anubis proof-of-work challenge, not content |
+| Claude-in-Chrome on reddit.com | refused ("not allowed due to safety restrictions") |
+| redlib mirrors | `safereddit.com` 200 = Anubis "Verifying your browser"; `redlib.catsarch.com`, `l.opnxng.com` 429 "Oh noes!"; `redlib.perennialte.ch` 403 Cloudflare. None gave content (2026-12-13) |
 | SearXNG snippets | URLs only; `content` is the "site owner hides the description" placeholder |
 
-**Three distinct blocks, don't conflate them:** the *tool layer* refuses reddit.com (`WebSearch`,
-`WebFetch`); *Reddit* blocks its `.json` API from this IP; and neither says anything about what
-other search engines index. The HTML is open to an ordinary UA.
+**Distinct blocks, don't conflate them:** the *tool layer* refuses reddit.com (`WebSearch`,
+`WebFetch`); *Reddit* blocks its `.json` API and walls its HTML; and none of these says anything about what
+other search engines index.
 
 > I originally concluded "curl gets 403, so Reddit needs Chrome" after testing **only** the `.json`
 > endpoint — one variant, generalized to a whole site, adding a browser dependency that was never
 > required. Probe the thing you are actually claiming about.
 
-Fallbacks, if Reddit's own search comes up short:
+Fallbacks, if Arctic Shift comes up short:
 
 - **Google `site:reddit.com`** — current, correctly dated, and the only engine indexing
   **comment-level** anchors.
-- **Historical / deleted / date-ranged:** the Arctic Shift API
-  (`arctic-shift.photon-reddit.com/api/posts/search?subreddit=&after=&before=&author=`) was current
-  to within hours. **PullPush is a trap** — HTTP 200, well-formed JSON, over a corpus frozen a year
+- **Date-ranged:** Arctic Shift (above) also takes `after=`, `before=`, `author=`. **PullPush is a trap** — HTTP 200, well-formed JSON, over a corpus frozen a year
   back, so it returns clean empty sets indistinguishable from "no match."
 - **Bing-family engines have NOT lost Reddit — they serve a frozen pre-lockdown corpus.** Newest
   Reddit content surfaced: Bing **2023-04**, Qwant **2024-04**. DuckDuckGo inherits Bing's index, so

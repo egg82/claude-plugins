@@ -109,6 +109,10 @@ visibly showed the merge had not applied — the printed conclusion is what gets
 evidence beside it. `grep`/`test`/`cmp` are excluded, since their status is the point of running
 them; a formatter inside `$(...)` is fine, because it feeds a real test.
 
+The gate answers this whole family (and `| tee`) by running the command under `set -o pipefail`. It still blocks
+where that would be wrong: a stage that stops reading early (`head`, `sed 2q`, `awk '…exit'`, `grep -q`; SIGPIPE), and
+pipelines inside quotes, such as `sh -c '…'` or `ssh h '…'`.
+
 **And the third member, which had no rule until it bit: the same pipeline followed by `&&` or `||`.**
 `[gate:formatter-then-and]` `git push -q origin HEAD:main | tail -3 && echo "pushed to main"` printed
 a confident *pushed to main* for a push git had **rejected** as non-fast-forward — git's own
@@ -180,7 +184,8 @@ the start of a statement, with optional `VAR=x` prefixes and git global options 
 `$(git commit-tree …)` does not count. It is quiet when the push waits on the commit: an unbroken
 `git commit … && … && git push` chain, `git commit … || exit`, the commit as an `if` condition,
 or `$?` read between the two — **not** `set -e`, which the Bash tool ignores. `case … esac` branches are
-alternatives, not a sequence. Fix: `git commit … && git push`.
+alternatives, not a sequence. Fix: `git commit … && git push`. In the Bash tool the gate lets the unguarded form
+run under `shell-guards.sh`, which refuses the push only when the commit failed.
 
 `[gate:test-then-commit-unguarded]` **A test run and a later `git commit`/`git push` in one command,
 where the commit doesn't wait on the tests.** `pytest -q | tail -2; cd .. && git commit …` committed

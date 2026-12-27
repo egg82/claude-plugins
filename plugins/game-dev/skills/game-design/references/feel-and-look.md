@@ -54,8 +54,8 @@ telegraph the enemy, never the player's own action. Tune windows by playtest fro
   Brewster et al. CHI 2007; Hoggan et al. CHI 2008). A later unnamed York study found no effect on speed or accuracy
   (snippet). Haptics aid satisfaction and error recovery; accuracy gains are not proven (inference).
 - No peer-reviewed study of UI button sounds was found. Practitioner advice: a sound says what the player did and what
-  happened, in a tone that matches the game (practitioner, Audiokinetic, snippet). Varying repeated sounds, keeping
-  the set small and letting players mute are inference.
+  happened, in a tone that matches the game (practitioner, Audiokinetic, snippet). Varying repeated sounds and
+  letting players mute are guideline (`sound-and-music.md`); keeping the set small is inference.
 
 ## Read by silhouette first, then colour
 

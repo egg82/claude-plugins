@@ -22,6 +22,11 @@ mk a0000000000000003  210000
 mk a0000000000000004  260000
 mk a0000000000000005  260000 $'Run the playtest.\ncontext-budget: 500k\nGo.'
 mk a0000000000000006  210000 'mentions context-budget: 500k mid-line only'
+# The real shape since Claude Code began writing attachments first: a rendered attachment (it carries "user") before the prompt.
+mk a0000000000000007  260000 $'Run the playtest.\ncontext-budget: 500k\nGo.'
+mk a0000000000000008  260000 'no budget line'
+for a in 7 8; do f="$S/subagents/agent-a000000000000000$a.jsonl"
+  { echo '{"type":"attachment","attachment":{"type":"x"},"rendered":"hi","renderedRole":"user"}'; cat "$f"; } > "$T/j" && mv "$T/j" "$f"; done
 pass=0; fail=0
 t() { # t <want_rc> <label> <json>
   local want="$1" label="$2" json="$3" rc
@@ -50,6 +55,8 @@ t 2 "subagent past 250k: hard"                "$(tool a0000000000000004 Bash)"
 t 2 "  hard stays hard"                       "$(tool a0000000000000004 Edit)"
 t 0 "  SubagentHandback allowed past hard"    "$(tool a0000000000000004 SubagentHandback)"
 t 0 "context-budget: 500k line raises it"     "$(tool a0000000000000005 Bash)"
+t 0 "  behind a leading attachment too"       "$(tool a0000000000000007 Bash)"
+t 2 "  attachment, no budget line: hard"      "$(tool a0000000000000008 Bash)"
 t 2 "mid-line mention does not raise it"      "$(tool a0000000000000006 Bash)"
 t 0 "main session at any size"                "$(printf '{"transcript_path":"%s","tool_name":"Bash","tool_input":{}}' "$TP")"
 t 0 "subagent with no transcript"             "$(tool a00000000000000ee Bash)"

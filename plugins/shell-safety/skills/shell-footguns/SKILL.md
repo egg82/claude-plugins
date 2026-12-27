@@ -11,8 +11,11 @@ section of `references/zsh-and-scripting.md`.
 
 **What is enforced where, because it decides whether you can rely on being warned.** Everything a
 command string CAN prove is in
-`bash-footgun-gate.sh` (measured: 38 blocks over 16 sessions in a month, on ~13k Bash calls — rare
-enough not to be wallpaper, frequent enough to be doing the work); `script-lint.sh` runs the same rules
+`bash-footgun-gate.sh`, which **fixes before it blocks**: where the remedy is mechanical, the command runs
+with a one-line prefix (`set -o pipefail`, or `. …/shell-guards.sh`, a file beside the gate, which refuses the git write
+only if the `cd` or commit before it really failed). A
+block is left for what needs a decision or has no safe fix, and for OpenCode and pi, whose adapter cannot rewrite a
+command. `script-lint.sh` runs the same rules
 over a `*.sh` file after a Write/Edit, as advice it cannot block (a script written any other way — heredoc,
 `cp`, a generator — is unseen, so use this catalog as a checklist); and un-waited detached work is
 caught by `detached-work-gate.sh` at Stop. The resident copies of those two were removed once the hooks
@@ -32,7 +35,7 @@ announce themselves, so the defence is checking the result rather than the exit 
 
 - **Beyond a one-liner, write a `#!/usr/bin/env bash` script to a file and run `bash <file>`.** It worked
   every time inline did not, and sidesteps most of the catalog by construction.
-- **Keep `pipefail` off in the harness shell** — on, it makes `cmd | grep -q x` fail on SIGPIPE when the match
+- **Keep `pipefail` off in the harness shell** (the gate adds it to a single command where that is safe) — on, it makes `cmd | grep -q x` fail on SIGPIPE when the match
   is found. In a script, `set -o pipefail` by habit and avoid `grep -q` on a pipe (`grep -c … >/dev/null`).
 - **`set -e` typed into the Bash tool does nothing**: errexit is ignored there, even in a subshell (measured:
   `set -e; false; echo x` prints `x`). It works inside `bash <file>` or `bash -c '...'`; in the tool, chain with
@@ -108,6 +111,13 @@ Then add the rule to your copy of the gate (or fork the plugin) **and a case to 
 must-block and a must-allow.** A gate tested only on bad input cannot be told apart from one that
 blocks everything; the must-allow cases are what stop it becoming annoying enough to disable. Run
 `bash test-gate.sh` — it should end `fail=0`.
+
+**A block costs a turn and a resend of the whole command, so ask first whether the gate can apply the fix.** If
+one prefix makes the command safe and changes nothing when the trap doesn't spring, call `fixable(kind, msg)`
+and expect code 3 in the suite; a new guard also gets a sprung and an unsprung case in
+`hooks/test-shell-guards.sh`. Never inject anything destructive (`podman rm` without `-v` still
+blocks for that reason). Before adding a blocking rule, count how often the trap really springs: a
+rule can block often while its trap almost never springs.
 
 Write the rule from the **literal command string** of the incident, not from its summary, and make
 that exact string a must-block case (the Vault entry in `references/processes-remote-containers.md`
