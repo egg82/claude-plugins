@@ -1,6 +1,6 @@
 ---
 name: audio-curation
-description: "Choose, cut, level and place sound effects, ambience and music for an app or game when you cannot hear them. Use when picking SFX or music from packs or freesound, assigning tracks to scenes, building a listening page for a human to judge, or when a human says sounds are \"off\", on the wrong action, \"too long\" or \"sound like glass\". NOT synthesising tones or mixing music."
+description: "Choose, cut, level and place sound effects, ambience and music for an app or game when you cannot hear them. Use when picking SFX or music from packs or freesound, assigning tracks to scenes, building a listening page for a human to judge, or when a human says sounds are \"off\", on the wrong action, \"too long\" or \"sound like glass\". NOT synthesising tones or mastering music."
 ---
 
 # Curating audio you cannot hear
@@ -58,6 +58,57 @@ Measured against clips a human had already judged:
 - **Audiobox Aesthetics production quality (PQ) does not detect "no content"**: digital silence scored above the
   labelled clips' mean. A flag at most, never a gate.
 
+### Does this sound fit this scene?
+
+A model that takes audio and images together can judge this from screenshots or a passage of text. Tested on real pairs
+(gameplay, video, audio drama) against swapped audio:
+
+- **Ask it to compare, never to rate.** "Which of A and B belongs here?" was right about 8 times in 10 even when the wrong
+  clip came from the same game. A 0–10 score for one clip gave the real audio a low mark about half the time, so a low
+  score is no evidence of a misfit.
+- **Ask every comparison in both orders** and count it only if the same clip wins twice; a split is "can't tell".
+- **It knows what belongs, not what is liked.** Between tunes already shortlisted for one brief, it agreed with the
+  listener's keep/reject no better than chance could explain. Use it to drop wrong scenes and wrong energy; the last few
+  candidates go to the ear.
+- Give the scene, not a mood label: two screenshots, or the passage before and after. When two briefs overlap, nearly
+  everything gets sorted into one of them.
+- A model made to answer in one word can fail while hearing perfectly well: have it describe the clip first.
+- **"Which belongs?" is for ambience, music and whole scenes. For a short effect, ask blind instead** ("what is this the
+  sound of?", told nothing, played at full level with silence round it) and compare the answer with the request yourself.
+  In A/B, plainly wrong effects beat the right ones, and the reasons recited the request back. Asked blind, the wrong ones
+  were named for what they are. A clip played at its own quiet level was misheard.
+- **Plant two or three plainly wrong clips in every ranking.** If one places well, throw the ranking away.
+- A click under about 0.1 s is beyond it: straight to the ear.
+
+### Making a layered sound, ambience or cue
+
+Gather 10 to 25 clips across the likely parts first (attack, body, tail; or air, centre, detail, music). Have the model
+hear them and write recipes: which clip, when, how loud, pitch, cut. Render every recipe at one loudness, since louder
+wins, then screen the results as above: blind for effects, "which belongs?" for beds and music. Add mixes of your own and
+the sound in use now, and shortlist three to six for the person. Always include one unlayered version.
+
+**What to put in the brief.** One line and a picture already gives sensible layers. In one small test, what improved the
+result was facts a picture can't show; more frames showed no gain. Give:
+
+1. **The event and what follows from it:** what is touched, breaks or opens, and what it sets off.
+2. **What it is made of and how big**, against something else in the scene ("smaller than the door, so higher and quieter").
+3. **How often, how close together, and over what.** This sets the length: told that a sound repeats in quick succession,
+   the model cut its mixes much shorter. If a tail matters, say so, or it is cut too.
+4. **How it should feel, and the world:** two or three plain phrases from the project's own sound notes.
+5. **What it must not be:** "not a chime or anything electronic". Without this it drifts to a magic sparkle.
+6. **Pictures:** one of the whole screen and one close up; a few frames in order only when the motion is the point.
+
+**Try the plain sound first**, and layer when it lacks something you can name: by ear, one plain sound fit as well as the
+layered ones. A blind description that sounds wrong is a reason to look again, not to drop the clip; sounds that fit have
+been misnamed. For a bed, offer a version with one faint, far-off living detail. Ask for the best and the worst of each
+group as well as "fits", or a good set comes back with no order.
+
+For ambience and music add the place, the time, what comes first and what the centre is, how long it plays,
+and what else has the player's attention. Name no layers unless you mean them: it will build whatever you list. Hide the clips'
+titles, or it may pick by name.
+
+Keep one catalogue across projects (say, in `~/.claude/local/audio-curation/`), search it before sourcing anything new, and append every by-ear verdict to it.
+
 ## 3. Rules that came from a human wincing
 
 - **Celebratory sounds never fall in pitch.** A falling interval reads as failure, a lost life.
@@ -90,7 +141,7 @@ Measured against clips a human had already judged:
 
 ## 5. Put it in front of the human well
 
-- A listening-room page: sections by job, 2–3 candidates per job, each labelled with its source and,
+- A listening-room page: sections by job, 2–3 candidates per job (three to six for layered sounds), each labelled with its source and,
   where available, what the captioner heard, so the human can calibrate the machine too.
 - **To judge timing or layers, build the scene, not a list of clips:** the real scene, advanced at the
   human's own pace, with the same track in every version, and what each version did shown only after all are heard.
