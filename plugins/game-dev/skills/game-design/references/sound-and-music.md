@@ -173,4 +173,9 @@ All inference unless labelled.
 - **Ask after a week:** what they heard, when they turned it down, what was missing. Ask about repeating, never stopping
   and not fitting separately. Compare gap lengths between players to test the silence verdict (inference).
 - **A listening test can't show fatigue, fit or timing.** It uses close attention (inference).
+- **A model can screen ambience and music for fit before anyone listens:** give it screenshots or the scene's text and two
+  clips, and ask which belongs. It catches the wrong place or energy, not the duller of two good tunes. Short effects need
+  another question. Method and limits: `audio-curation`, "Does this sound fit this scene?".
+- **A new effect or bed can be drafted as layers from a brief and a screenshot.** What the brief must say is in
+  `audio-curation`, "Making a layered sound, ambience or cue"; settle its first five points first, since they are design.
 - Themes, ducking and held-back music rest mostly on inference.
