@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 5   # bump on any behaviour change
+# hook-version: 6   # bump on any behaviour change
 # PreToolUse(Agent): refuse a spawn that does not name a model, and refuse a Fable tree.
 #
 # PROVENANCE: this is the merge of two gates that were doing the same job under different names —
@@ -46,7 +46,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -n "$payload" ] || exit 0
 
-HOOK_PAYLOAD="$payload" python3 - <<'PY'
+HOOK_PAYLOAD="$payload" python3 -I - <<'PY'
 import glob, json, os, re, sys
 
 try:

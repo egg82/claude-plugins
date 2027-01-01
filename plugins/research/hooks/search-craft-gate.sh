@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2
+# hook-version: 3
 # PreToolUse(WebSearch): make sure the search method is in context before the searching starts.
 #
 # WHY THIS IS A HOOK AND NOT A MEMORY: it was a memory — `search-read-the-failure` sat in the
@@ -36,7 +36,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -n "$payload" ] || exit 0
 
-HOOK_PAYLOAD="$payload" python3 - <<'PY'
+HOOK_PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, pathlib, sys
 
 try:

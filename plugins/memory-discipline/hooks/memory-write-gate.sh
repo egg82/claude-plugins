@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 3   # bump on any behaviour change; config-care's session hook reports skew
+# hook-version: 4   # bump on any behaviour change; config-care's session hook reports skew
 # PreToolUse gate for memory files — blocks the write BEFORE the file exists.
 #
 # WHY: path-scoped rules load on Read, not Write (anthropics/claude-code#23478, closed
@@ -27,7 +27,7 @@ payload=$(cat)
 
 # path and content on SEPARATE lines: a path containing a space used to truncate under IFS
 # word-splitting, which silently matched no case arm and let the write through (fail-open).
-parsed=$(printf '%s' "$payload" | python3 -c '
+parsed=$(printf '%s' "$payload" | python3 -I -c '
 import json,sys,re
 try: d=json.load(sys.stdin)
 except Exception: print("PARSE_FAIL"); print(); print(); print(); print(); raise SystemExit

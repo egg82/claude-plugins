@@ -48,7 +48,7 @@ fi
 # here. Either way, reset prompt-clock's per-session tier so a session that regrows gets nudged again.
 # Compactions also happen on idle (~55min), so a small session compacting is not a reason to wrap up.
 HARD=450000  # keep in sync with TIERS[-1] in prompt-clock.sh
-pre=$(PAYLOAD="$payload" python3 - <<'PY'
+pre=$(PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, pathlib
 try:
     d = json.loads(os.environ.get("PAYLOAD") or "{}")

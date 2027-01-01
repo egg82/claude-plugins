@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 6   # bump on any behaviour change
+# hook-version: 7   # bump on any behaviour change
 # UserPromptSubmit: stamp the wall clock and the gap since the operator's previous message, and nudge
 # once per threshold when the context grows past 300k / 450k tokens (see the context section below).
 #
@@ -30,7 +30,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -z "$payload" ] && exit 0
 
-PAYLOAD="$payload" python3 - <<'PY'
+PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, sys, time, pathlib
 
 try:

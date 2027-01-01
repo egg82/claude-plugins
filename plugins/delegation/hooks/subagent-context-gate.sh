@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 3   # bump on any behaviour change
+# hook-version: 4   # bump on any behaviour change
 # PreToolUse(*): two context-cost gates on subagents. Every turn re-reads the agent's whole context, so an
 # agent's cost grows with the square of its length; the late turns of long agents are where the money goes.
 #
@@ -21,7 +21,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -n "$payload" ] || exit 0
 
-HOOK_PAYLOAD="$payload" python3 - <<'PY'
+HOOK_PAYLOAD="$payload" python3 -I - <<'PY'
 import glob, json, os, re, sys, time
 
 BUDGET = int(os.environ.get("CLAUDE_SUBAGENT_BUDGET", "200000"))

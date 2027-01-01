@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2
+# hook-version: 3
 # Stop gate: this session wrote HTML a human will look at, and never looked at it.
 #
 # WHY THIS IS A HOOK AND NOT A MEMORY: it WAS a memory, whose whole content was "render it and look
@@ -28,7 +28,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -n "$payload" ] || exit 0
 
-HOOK_PAYLOAD="$payload" python3 - <<'PY'
+HOOK_PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, pathlib, re, sys
 
 try:

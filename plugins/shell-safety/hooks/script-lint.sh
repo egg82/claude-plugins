@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 2   # bump on any behaviour change
+# hook-version: 3   # bump on any behaviour change
 # PostToolUse(Write|Edit|MultiEdit): run bash-footgun-gate's rules over a shell script FILE just written.
 #
 # The gate reads only the Bash command string, so a trap written into a script and run as
@@ -10,7 +10,7 @@
 set -uo pipefail
 
 payload=$(cat 2>/dev/null || true)
-path=$(printf '%s' "$payload" | python3 -c 'import json,sys
+path=$(printf '%s' "$payload" | python3 -I -c 'import json,sys
 try: print((json.load(sys.stdin).get("tool_input") or {}).get("file_path") or "")
 except Exception: print("")')
 case "$path" in *.sh|*.bash) ;; *) exit 0 ;; esac
@@ -19,7 +19,7 @@ case "${path##*/}" in bash-footgun-gate.sh|test-gate.sh) exit 0 ;; esac
 [ -f "$path" ] || exit 0
 
 # `script_file` tells the gate this runs as `bash <file>`, where a top-level `set -e` does stop on failure.
-out=$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","script_file":True,"tool_input":{"command":open(sys.argv[1],errors="replace").read()}}))' "$path" \
+out=$(python3 -I -c 'import json,sys; print(json.dumps({"tool_name":"Bash","script_file":True,"tool_input":{"command":open(sys.argv[1],errors="replace").read()}}))' "$path" \
   | bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/bash-footgun-gate.sh" 2>&1 >/dev/null)
 rc=$?
 [ "$rc" -eq 2 ] || exit 0

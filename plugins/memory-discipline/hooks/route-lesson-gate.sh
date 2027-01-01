@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 7   # bump on any behaviour change
+# hook-version: 8   # bump on any behaviour change
 # Stop: when the session HIT something but routed nothing, say so before it ends.
 #
 # WHY THIS EXISTS: noticing was never the gap. What fails is the step after: the breakage gets fixed,
@@ -34,7 +34,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -z "$payload" ] && exit 0
 
-PAYLOAD="$payload" python3 - <<'PY'
+PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, sys, pathlib
 
 try:

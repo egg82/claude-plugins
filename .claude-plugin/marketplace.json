@@ -40,7 +40,7 @@
       "name": "frontend",
       "source": "./plugins/frontend",
       "description": "Web UIs that look alive without lying, rendered and looked at before they're called done; promo videos of a real site.",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"
@@ -60,7 +60,7 @@
       "name": "shell-safety",
       "source": "./plugins/shell-safety",
       "description": "Blocks shell commands whose result would lie silently, lints scripts as they're written, and catches detached work nobody is waiting on. Assumes the Bash tool runs bash.",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"
@@ -90,7 +90,7 @@
       "name": "research",
       "source": "./plugins/research",
       "description": "Web searches that find the answer, and surveys that don't bias theirs: query construction, reading a bad result set, a gate that loads the search method first, and survey design from sampling to small-n reporting.",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"
@@ -100,7 +100,7 @@
       "name": "delegation",
       "source": "./plugins/delegation",
       "description": "Subagent fan-outs that stay affordable: briefs, a model named per agent, depth limits, a checkout shared safely with agents and other sessions.",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"
@@ -120,7 +120,7 @@
       "name": "memory-discipline",
       "source": "./plugins/memory-discipline",
       "description": "Opinionated memory rules: refuses memory notes that are neither user/feedback nor carry a check, catches memory written from Bash, nudges lessons into the right home. Pair with stances/rules/memory-write-discipline.md.",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"
@@ -140,7 +140,7 @@
       "name": "continuity",
       "source": "./plugins/continuity",
       "description": "Survive compaction: the date and time on every prompt, a context-size nudge to write a handoff, a snapshot before compaction and read back after.",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"

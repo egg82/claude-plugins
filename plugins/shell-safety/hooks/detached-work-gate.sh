@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 5   # bump on any behaviour change
+# hook-version: 6   # bump on any behaviour change
 # Stop: if this session detached work and never armed a waiter, say so before it ends.
 #
 # WHY THIS EXISTS: `nohup`/`setsid` returns instantly, so unless the HARNESS is tracking something —
@@ -27,7 +27,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -z "$payload" ] && exit 0
 
-PAYLOAD="$payload" python3 - <<'PY'
+PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, re, sys, pathlib
 
 try:
