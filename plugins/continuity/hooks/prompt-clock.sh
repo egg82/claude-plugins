@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 7   # bump on any behaviour change
+# hook-version: 8   # bump on any behaviour change
 # UserPromptSubmit: stamp the wall clock and the gap since the operator's previous message, and nudge
 # once per threshold when the context grows past 300k / 450k tokens (see the context section below).
 #
@@ -30,7 +30,7 @@ set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -z "$payload" ] && exit 0
 
-PAYLOAD="$payload" python3 -I - <<'PY'
+HOOK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, sys, time, pathlib
 
 try:
@@ -159,14 +159,21 @@ if tier > told:
     else:
         shown = ("Context is ~%s tokens; every turn re-reads all of it. Claude will wrap up with a handoff "
                  "and continue in a fresh session." % k)
+        close = (" Then, once no subagent still reports to you and you have no open question for the operator, run "
+            "`bash '%s/handoff-close.sh' mark <its herdr name>`: this pane then closes itself when idle."
+            % os.environ.get("HOOK_DIR", "")) if os.environ.get("HERDR_ENV") == "1" else ""
         told_model = ("\n[context] ~%s tokens, past the %dk mark (hard). At the next natural stopping point "
             "write the open state to ~/.claude/HANDOFF-<topic>.md and do not start new large work in this "
             "one. A handoff holds only what dies with this session: branches, worktrees, running or paused "
             "agents, half-done steps, agreements with peer sessions. The queue stays in the repo's own queue "
             "file (docs/open-work.md, NEXT.md...): update that and point to it, never copy it; carry a queue "
-            "in the handoff only when the repo has none, and say so. If this harness can start a tracked session and work remains, start the fresh session "
+            "in the handoff only when the repo has none, and say so. Write it so the successor starts its first "
+            "task without orienting itself: name that task, the exact files with line ranges or headings it "
+            "needs, and what you already checked (sha, CI state, when). Never tell it to read whole docs or to "
+            "load skills up front; name a skill beside the step that needs it. "
+            "If this harness can start a tracked session and work remains, start the fresh session "
             "yourself in a new labelled tab, briefed with the handoff, confirm it reached "
-            "`working`, and tell the operator its name. Otherwise recommend a fresh session." % (k, mark))
+            "`working`, and tell the operator its name.%s Otherwise recommend a fresh session." % (k, mark, close))
     print(json.dumps({
         "systemMessage": shown,
         "hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": clock + told_model},

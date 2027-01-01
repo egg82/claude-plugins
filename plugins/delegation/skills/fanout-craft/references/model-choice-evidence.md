@@ -86,8 +86,8 @@ only to writes and output.
 - **The historical 5× per-agent gap is mostly the brief, not the model.** Over 1,100 agents in about a
   month Opus cost $4.25 vs $0.88 median (76 vs 29 requests), ~3.6× after stratifying by task; but
   on matched briefs the gap is ≤2.1×. The expensive runs were open-ended design-and-build briefs (43% of
-  opus spend carried "design judgment" reasons; top runs 800+ requests) — the shape §"Builders hit the
-  same wall" addresses, which no model choice fixes.
+  opus spend carried "design judgment" reasons; top runs 800+ requests) — the shape "Builders hit the
+  same wall" in `cost-and-models.md` addresses, which no model choice fixes.
 - **The pool appears to charge API-equivalent dollars at the same rate for both models** (a fit on one
   subscription account from rounded /usage readings), so these $ ratios are pool
   ratios too.

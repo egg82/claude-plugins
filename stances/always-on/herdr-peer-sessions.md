@@ -23,7 +23,9 @@ successor too. Only if a just-started agent is not yet reachable ("No agent name
 short `herdr agent prompt`, anything long in its handoff file.
 
 **Handing off at a context limit leaves your subagents reporting to YOU, not the successor.** Keep the old tab open to
-relay their reports (append each to the handoff, then prompt the successor) and tell the user.
+relay their reports (append each to the handoff, then message the successor) and tell the user. Once the successor works, no
+subagent reports to you and nothing waits on the user, close your own tab: the `continuity` plugin's `handoff-close` hook
+does it when you are idle, and its context nudge gives the command.
 
 **One session has two names**: its herdr label and its `ListAgents` name, so a parent can report "two sessions on one
 handoff" and you negotiate with yourself. The tell: `herdr agent prompt`'s `agent_session.value` is your own session id

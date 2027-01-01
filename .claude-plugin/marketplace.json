@@ -100,7 +100,7 @@
       "name": "delegation",
       "source": "./plugins/delegation",
       "description": "Subagent fan-outs that stay affordable: briefs, a model named per agent, depth limits, a checkout shared safely with agents and other sessions.",
-      "version": "1.2.4",
+      "version": "1.3.0",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"
@@ -140,7 +140,7 @@
       "name": "continuity",
       "source": "./plugins/continuity",
       "description": "Survive compaction: the date and time on every prompt, a context-size nudge to write a handoff, a snapshot before compaction and read back after.",
-      "version": "1.2.1",
+      "version": "1.3.0",
       "author": {
         "name": "egg82",
         "url": "https://github.com/egg82"

@@ -63,7 +63,7 @@ with skills you already have.
 | `config-care` | Keeping a Claude Code setup lean: a drift report at session start (plus an optional monthly sweep), always-on load pruning, skill audits | `hygiene-sessionstart` | no |
 | `memory-discipline` | Strict rules for memory notes, and lessons routed to where they belong | `memory-write-gate`, `memory-bash-write-backstop`, `route-lesson-gate` | yes: memory writes |
 | `config-transfer` | Moving Claude Code config between machines, or to someone else as a scrubbed bundle | none | no |
-| `continuity` | Surviving compaction (when Claude Code summarises a long conversation to free context): the time on every prompt, a handoff written before and read back after | `prompt-clock`, `precompact-snapshot`, `postcompact-handoff` | no |
+| `continuity` | Surviving compaction (when Claude Code summarises a long conversation to free context): the time on every prompt, a handoff written before and read back after; in herdr, a session that handed off closes its own pane | `prompt-clock`, `precompact-snapshot`, `postcompact-handoff`, `handoff-close` | no |
 | `k8s-ops` | Kubernetes runbooks: triage, sizing, secrets, storage, ingress, Talos, Flux, CloudNativePG, Grafana | none | no |
 | `linux-workstation` | bootc/OSTree workstations, LUKS with TPM unlock, NVIDIA driver failures | none | no |
 
@@ -90,6 +90,15 @@ If you only want to try one, `writing` has no hooks, so nothing in it can get in
   are 50% of RAM for one command and 80% for all of them together; the `CLAUDE_MEMORY_GUARD_*` variables at the
   top of the hook change them. It does nothing without a systemd user manager (macOS, most containers), and it
   doesn't cover containers, MCP servers or Claude itself.
+- **No plugin can set how much command output Claude reads**, and it's worth setting. Claude Code passes up to 30,000
+  characters of each Bash result to the model; past the limit it saves the output to a file and shows Claude a short
+  preview and the path. In a week of my transcripts about 10% of Bash calls went over 10,000 characters and made up half
+  of all Bash output, so I set this in `~/.claude/settings.json`. It's a trial value: if Claude keeps opening the saved
+  files, raise it.
+
+  ```json
+  { "bashOutputMaxChars": 10000 }
+  ```
 - **When a hook blocks, Claude sees the reason** and usually retries a different way. "Holds a turn's end once"
   means a Stop hook makes Claude address something once before finishing, then lets it go.
 - **Every hook fails open except `memory-write-gate`.** If one can't read its input, it lets the call through, so a

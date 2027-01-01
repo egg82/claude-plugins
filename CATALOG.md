@@ -136,6 +136,7 @@ Move Claude Code config between your own machines, or across a trust boundary as
 
 Survive compaction: the date and time on every prompt, a context-size nudge to write a handoff, a snapshot before compaction and read back after.
 
+- `handoff-close` (hook, Stop; advisory, never blocks) — closes a session's own [herdr](https://herdr.dev) pane after it has handed its work to a successor and marked itself finished; waits until it is idle, its subagents are quiet and the pane isn't focused, and a message from you cancels it. Needs: herdr; does nothing without it. Signals: you run chains of sessions in herdr and exit the finished ones by hand.
 - `postcompact-handoff` (hook, SessionStart after compaction; advisory, never blocks) — points the fresh post-compaction context at what the snapshot wrote; silent when there is nothing. Needs: `precompact-snapshot` (same plugin). Signals: same.
 - `precompact-snapshot` (hook, PreCompact; advisory, never blocks) — writes machine-observable working state (uncommitted work, running agents, snapshot hash) to disk before compaction. Needs: git helps. Signals: you hit compaction in long sessions and lose track of state afterwards.
 - `prompt-clock` (hook, UserPromptSubmit; advisory, never blocks) — stamps the wall clock and the gap since your previous message on every prompt, and nudges once at 300k and 450k tokens of context. Needs: nothing. Adapt: the token thresholds (`TIERS` in the script) are absolute counts; tune them to your window and budget. Signals: Claude guesses at elapsed time ("that was hours ago"); long sessions that outlive a day.
@@ -288,6 +289,7 @@ rather than a dependency.
 | `bash-footgun-gate` | `hook:memory-bash-write-backstop`, `hook:memory-write-gate`, `hook:script-lint`, `hook:secret-redact`, `hook:shared-checkout-backstop`, `hook:shell-guards`, `skill:config-hygiene`, `skill:fanout-craft`, `skill:model-golf`, `skill:shell-footguns`, `stance:route-lessons-yourself`, `stance:shell-gotchas` |
 | `detached-work-gate` | `skill:shell-footguns`, `stance:shell-gotchas` |
 | `glab-merge-gate` | `skill:shell-footguns` |
+| `handoff-close` | `hook:postcompact-handoff`, `hook:prompt-clock`, `stance:herdr-peer-sessions` |
 | `held-ledger-raise-gate` | `skill:agentic-engineering` |
 | `html-render-gate` | `stance:headless-browser-in-a-container` |
 | `hygiene-sessionstart` | `skill:config-hygiene` |
