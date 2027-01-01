@@ -19,6 +19,10 @@ python3 <this skill's folder>/session-costs.py <repo>     # this repo's own tran
 what the next one reads first, and which row below was taken or turned down, and why. Later sessions follow that and
 don't work it out again. Change it when the operator changes how they work.
 
+**Sessions in different repos that work as a pair are one workflow.** Run the script on each repo, settle it together,
+and write the same lines in both: which repo owns what, where the shared status lives (one file, in one of them), and
+what is worth a message. When one of them hands off, its successor tells the other.
+
 Then take only the rows the numbers support:
 
 | it shows | take |
