@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# hook-version: 1   # bump on any behaviour change
+# hook-version: 2   # bump on any behaviour change
 # Stop: close this session's own herdr pane once it has handed its work to a successor.
 #
 #   handoff-close.sh mark <successor>   the session runs this, after the successor is seen working
 #   handoff-close.sh unmark             take it back
+#   handoff-close.sh where <name>       who holds that session's work now, following every handoff since
 #   handoff-close.sh                    the Stop hook: if this session is marked, start the watcher
 #
 # WHY: a chain of sessions that hand off overnight leaves every finished link open, and the operator
@@ -18,11 +19,14 @@
 #   - the pane is not the focused one, so nothing vanishes while it is being read
 # and it gives up, leaving the pane open, as soon as the operator has sent a message since the mark.
 #
+# WHY `where`: a session can wait hours on a subagent and then report to the successor it knew, which has
+# itself handed off and closed by then. Each mark records the link, so a late report reaches the live end.
+#
 # FAILS OPEN: anything missing or unreadable means the pane stays. Nothing is lost when one closes: the
 # transcript stays on disk and `claude --resume <id>` brings the session back. Does nothing outside herdr.
 # Log: ~/.claude/state/handoff-close/log (last 200 lines kept).
 set -uo pipefail
-[ "${HERDR_ENV:-}" = "1" ] || { [ $# -gt 0 ] && echo "not inside herdr: nothing to close"; exit 0; }
+[ "${HERDR_ENV:-}" = "1" ] || { [ $# -eq 0 ] && exit 0; echo "not inside herdr: this command does nothing here" >&2; exit 1; }
 command -v herdr >/dev/null 2>&1 || exit 0
 mode=${1:-hook}
 payload=""
@@ -73,6 +77,26 @@ def status(sid):
         if d.get("sessionId") == sid:
             return d.get("status") or "unknown"
     return None
+
+
+def names(sid, live):
+    """Every name a session goes by: its herdr one first, then the one ListAgents and SendMessage use."""
+    out = [a["name"] for a in live if sid_of(a) == sid and a.get("name")]
+    for p in glob.glob(str(home / "sessions" / "*.json")):
+        try:
+            d = json.load(open(p))
+        except (OSError, ValueError):
+            continue
+        if d.get("sessionId") == sid and d.get("name"):
+            out.append(d["name"])
+    return out
+
+
+def links():
+    try:
+        return [json.loads(x) for x in (state / "chain.jsonl").read_text().splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return []
 
 
 def transcript(sid):
@@ -171,6 +195,11 @@ if mode == "watch":
     watch(sid)
 elif mode == "unmark":
     (state / (sid + ".mark")).unlink(missing_ok=True)
+    rows = links()
+    mine = [i for i, r in enumerate(rows) if r["from"] == sid]
+    if mine:
+        del rows[mine[-1]]
+        (state / "chain.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows))
     print("unmarked: this pane stays open")
 elif mode == "mark":
     live = agents()
@@ -185,11 +214,37 @@ elif mode == "mark":
         sys.exit("%s is %s, not working: nothing marked. Check that it took its brief, then mark again"
                  % (arg, nxt[0].get("agent_status")))
     (state / (sid + ".mark")).write_text(arg + "\n")
+    to = sid_of(nxt[0])
+    row = {"from": sid, "from_names": names(sid, live), "to": to, "to_names": names(to, live)}
+    (state / "chain.jsonl").write_text("".join(json.dumps(x) + "\n" for x in links()[-499:] + [row]))
     log(sid, "marked", successor=arg)
     print("marked: this pane closes by itself once this session is idle, no subagent has been active for %d minutes "
-          "and it is not focused. Anything the operator types here cancels that." % (QUIET // 60))
+          "and it is not focused. Anything the operator types here cancels that.\nIf a report comes in later, don't assume %s still has the work: send it to whoever "
+          "`handoff-close.sh where %s` names." % (QUIET // 60, arg, arg))
+elif mode == "where":
+    live, rows = agents(), links()
+    if live is None:
+        sys.exit("herdr did not answer")
+    at = next((sid_of(a) for a in live if arg in names(sid_of(a), live)), None) or next(
+        (r[k] for r in reversed(rows) for k in ("from", "to") if arg in r[k + "_names"]), None)
+    if not at:
+        sys.exit("no session named %r is running or on record" % arg)
+    hops, last_link = 0, -1
+    while True:   # only links made after the one just followed, so work handed back ends where it is now
+        nxt = [i for i, r in enumerate(rows) if r["from"] == at and i > last_link]
+        if not nxt:
+            break
+        last_link, hops = nxt[-1], hops + 1
+        at = rows[last_link]["to"]
+    here = names(at, live)
+    if any(sid_of(a) == at for a in live):
+        print("running: %s (%d handoff(s) on)" % (" | SendMessage name: ".join(here), hops))
+    else:
+        last = next((r[k + "_names"] for r in reversed(rows) for k in ("to", "from") if r[k] == at), [at])
+        sys.exit("the last known holder, %s, is not running: put the report where the repo keeps its queue and "
+                 "tell the operator" % " | ".join(last))
 else:
-    sys.exit("usage: handoff-close.sh mark <successor> | unmark")
+    sys.exit("usage: handoff-close.sh mark <successor> | unmark | where <name>")
 PY
 )
 

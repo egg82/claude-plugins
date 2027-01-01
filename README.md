@@ -86,7 +86,7 @@ If you only want to try one, `writing` has no hooks, so nothing in it can get in
   doesn't say why. That's the point of it, but it will stop a habit you may have.
 - **`memory-guard` changes where your commands run, not what Claude may run.** At session start it sets runtime
   memory limits on `claude.slice` (gone at reboot), and before each Bash command it moves that command's shell into
-  its own capped scope. A command over its cap fails with exit 137 instead of taking the machine down. The defaults
+  its own capped scope, with an empty input so a stray `cat` can't wait for ever. A command over its cap fails with exit 137 instead of taking the machine down. The defaults
   are 50% of RAM for one command and 80% for all of them together; the `CLAUDE_MEMORY_GUARD_*` variables at the
   top of the hook change them. It does nothing without a systemd user manager (macOS, most containers), and it
   doesn't cover containers, MCP servers or Claude itself.
