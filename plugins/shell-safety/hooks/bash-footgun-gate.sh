@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 3   # bump on any behaviour change
+# hook-version: 4   # bump on any behaviour change
 # PreToolUse(Bash): block the shell foot-guns that fail SILENTLY on a typical setup.
 #
 # WHY THIS EXISTS, and it is the whole justification: the same foot-guns were documented in an
@@ -31,7 +31,7 @@ payload=$(cat 2>/dev/null || true)
 # exec fails with E2BIG and the gate exits 0, waving through exactly the commands too big to read.
 SHELL_GUARDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/shell-guards.sh"
 export SHELL_GUARDS
-printf '%s' "$payload" | python3 /dev/fd/3 3<<'PY'
+printf '%s' "$payload" | python3 -I /dev/fd/3 3<<'PY'
 import json, os, re, shlex, sys
 
 try:

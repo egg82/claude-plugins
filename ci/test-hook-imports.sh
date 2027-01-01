@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Hooks start in the project's folder, whose files anyone may have written. Without -I, `python3 -c` and `python3 -` run
-# the project's json.py, so no hook may use them bare.
+# the project's json.py, so no hook may use them bare. Nor `python3 /dev/fd/N`: bash keeps a long heredoc in $TMPDIR, and
+# Python then imports from there, so the planted folder is the temp folder too.
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 ROOT=$PWD W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
@@ -17,9 +18,9 @@ fail=0 pass=0
 for h in plugins/*/hooks/*.sh; do
   [[ ${h##*/} == test-* ]] && continue
   : > "$MARK"
-  (cd "$W/project" && timeout 20 bash "$ROOT/$h" <<<"$payload" >/dev/null 2>&1)
+  (cd "$W/project" && TMPDIR=$W/project timeout 20 bash "$ROOT/$h" <<<"$payload" >/dev/null 2>&1)
   # A hook that stops early for this payload is caught by its text: python3 in command position without -I.
-  bare=$(grep -nE '^(exec |([A-Za-z_]+="[^"]*" )*|[a-z]+=\$\(|[^#`]*\| )python3 (-c|-) ' "$h")
+  bare=$(grep -nE '^(exec |([A-Za-z_]+="[^"]*" )*|[a-z]+=\$\(|[^#`]*\| )python3 (-c|-|/dev/fd/[0-9]+) ' "$h")
   if [[ -s $MARK || -n $bare ]]; then
     echo "FAIL  $h ran: $(cat "$MARK") / ${bare:0:90}"
     fail=$((fail + 1))
