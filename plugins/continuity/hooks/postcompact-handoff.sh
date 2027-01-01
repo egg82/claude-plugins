@@ -74,6 +74,11 @@ if [ "${pre:-0}" -ge "$HARD" ]; then
   echo "[context] This session compacted from ~$((pre / 1000))k tokens, past the hard context mark. Finish the"
   echo "  step in hand, write the open state to ~/.claude/HANDOFF-<topic>.md, and do not start new large work"
   echo "  here. If this harness can start a tracked session and work remains, start the fresh session yourself"
-  echo "  in a new labelled tab, briefed with the handoff, and tell the operator its name."
+  echo "  in a new labelled tab, briefed with the handoff, and tell the operator its name. Name the exact files"
+  echo "  and line ranges its first task needs, never whole docs or skills to load up front."
+  if [ "${HERDR_ENV:-}" = 1 ]; then
+    echo "  Once no subagent reports to you and nothing waits on the operator, run"
+    echo "  \`bash '$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/handoff-close.sh' mark <its herdr name>\` and this pane closes when idle."
+  fi
 fi
 exit 0

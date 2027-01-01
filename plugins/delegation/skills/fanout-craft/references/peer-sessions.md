@@ -91,3 +91,55 @@ it does not make the fixed per-request overhead disappear. Modelled on one machi
 splitting into four cut context tokens re-read to ~29% of actual, while the share attributable to the
 irreducible resident prefix rose from 6% to 20% — which is why trimming residency and splitting
 sessions are complements, not alternatives.
+
+## 4b. Peer SESSIONS, when the work should not land in your context
+
+A subagent's report comes back **into** your context; a peer session's does not. That single
+difference decides which to reach for, and it matters more than it sounds, because a controller's
+context is re-read on every one of its subsequent requests.
+
+**Reach for a peer session when** the work is long-running, spans a repo or checkout you are not in,
+or would return a large artifact you only need the conclusion of. The classic shape is a controller
+coordinating one session per repo — the answer to "these two repos should really be one" without
+merging them. **Reach for a subagent when** you want the findings in hand to reason over immediately,
+and the volume is small enough that absorbing it is fine.
+
+**A peer session is not the cheap option for bounded work — it is the more expensive one** (~1.4x
+on a matched pair, same payload). It wins only when the alternative is a large payload landing in your
+context, or a long-running job whose whole transcript would otherwise accumulate there. For a task that
+fits in 150 words either way, take the subagent. So the decision is not "which is cheaper" — it is
+**whether you want the work in your context**. If you need to reason over the detail immediately, take
+the subagent and cap its report. If you only need the conclusion, or the work is large and
+long-running, a peer keeps the whole transcript out of your context permanently, which is the part no
+briefing discipline can replicate.
+
+**How to start and drive one** — `claude --bg` (local, message channel) versus a chosen
+`--session-id` driven by `claude -p --resume` (works over SSH too), the SSH traps, the flags a worker
+needs, and the matched measurement — is at the top of this file.
+
+**The one thing that does not come for free: completion.** A subagent's finish notifies you
+automatically. A peer session's does not — nothing wakes you when it is done, so a controller that
+assumes otherwise either blocks or silently proceeds on stale state. So make it part of the protocol
+in the very first message:
+
+- tell each peer to **message you back when it finishes**, and to say so explicitly if it is
+  stopping early or blocked, rather than going quiet;
+- **cap the reply length in the brief**. A peer that returns a transcript has thrown away the entire
+  benefit; ask for a conclusion, and a pointer to a file for anything longer;
+- keep a list of who you dispatched and what you are still waiting on, and **name outstanding peers
+  when you report** — an unanswered peer is an open question, not a null result;
+- if a peer needs to be sequenced after another, say so when you dispatch it, or wake it yourself
+  when its dependency lands. There is no scheduler doing this for you.
+- **"Done" is not enough: peers say *done, nothing armed* or *done, waiting on X*** — the difference
+  is the whole signal, and on receiving it you send work or say resting is correct. The fleet can go
+  idle all at once with work outstanding and nothing will wake it.
+- **The protocol dies in compaction** — write it, and the queue, into the working repo (`CLAUDE.md`,
+  `NEXT.md`), not only into a chat message.
+- **Verify what a peer hands you before relaying it to the operator** — a good peer is the dangerous
+  case. Never relay a peer's list of the user's open items; never retype an identifier a peer wrote.
+
+When coordinating peers, read `references/orchestrator-protocol.md` — the full protocol and the
+incidents behind each rule.
+
+**Permission boundaries are per-session**: never ask a peer to do something blocked in your own
+session — that launders the user's decision, and the correct move is to surface it to the user instead.
