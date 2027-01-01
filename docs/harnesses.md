@@ -98,6 +98,18 @@ unparsable, the tool has no `model` field.
 For pi, add `<checkout>/adapters/pi-bg.ts` to `extensions`. For OpenCode, copy `adapters/opencode-bg.js` into the
 config's `plugin/` directory.
 
+The harness's own `bash` joins in: a command that still runs after 10 minutes goes on as such a job, without being
+restarted, and the tool call answers with the output so far. A shorter `timeout` still ends the command, and the end
+of the session ends every job. `pi -p`, `opencode run` and subagents keep their plain `bash`, and so does an agent
+box (a launcher that sets `SETUP_AI_BOX_RUNTIME`), which brings its own. In OpenCode this needs `"shell"` to be bash,
+and OpenCode's own limit of two minutes no longer applies to the main session.
+
+In pi the subagents run in the background: the call names them and returns, and each one's report arrives as a
+message (`customType` `task`, starting `[task ID "DESCRIPTION" STATUS]`) that starts a new turn. The footer shows
+which ones run, `/tasks` stops one or all, and the end of the session ends them. Esc ends only the turn. The call
+waits for the reports where nothing would be left to report to (`pi -p`, a subagent that delegates), and in an
+agent box unless `AGENT_TASK_BACKGROUND=on`. OpenCode has background subagents of its own.
+
 **Give subagents a lean `worker` type,** as Claude Code's `worker` agent is. Both harnesses otherwise send
 a subagent everything the parent loads: the stances, your own rules and AGENTS.md. A worker starts without any of them and gets
 [`adapters/worker.md`](../adapters/worker.md) (the rules every child needs) and `claude-tools.md` instead. Its
@@ -171,11 +183,14 @@ answer it.
 
 ## Limits of `secret-redact` outside Claude Code
 
-The model never sees the redacted value in either harness. Two copies on disk are out of the adapter's reach:
+The model never sees the redacted value of a tool call in either harness. Two copies on disk are out of the adapter's reach:
 
 - OpenCode writes the shell output into `opencode.db` while the command is still streaming, before the
   after-tool hook runs. That row keeps the raw value. The stored final result and its UI copies are redacted.
 - Both harnesses save the full output to a file when they truncate a long result. That file is not redacted.
+
+The message a background job or subagent ends with doesn't pass the after-tool hook either, so a secret in it
+is not redacted. That includes the rest of a `bash` command that went to the background after 10 minutes.
 
 Treat a secret that reached a terminal as exposed, in any harness. The redaction banner says the same.
 

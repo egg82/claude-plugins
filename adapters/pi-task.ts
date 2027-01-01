@@ -2,6 +2,12 @@
  * A `task` tool for pi: Claude Code's Agent and OpenCode's task, which pi lacks. Models reach for a
  * named tool far more readily than for a bash recipe, so this closes most of pi's delegation gap.
  *
+ * Subagents run in the background: the call returns at once, and each one's report arrives as a message
+ * that starts a new turn, or queues behind the current one. `/tasks` shows and stops them, and the end of
+ * the session ends them. The call waits for the reports instead where nothing would be left to report to
+ * (no screen: `pi -p`, a subagent that delegates), and in an agent box (SETUP_AI_BOX_RUNTIME) unless
+ * AGENT_TASK_BACKGROUND=on says that the box can follow them.
+ *
  * Each task runs as `pi -p --no-session` through the `pi` on PATH, so a child loads whatever your pi
  * settings load, this extension included, and runs on the caller's model. A task may pick another `model` from
  * AGENT_TASK_MODELS: a JSON array of `{model: "provider/id", name, use}`, best first; list only
@@ -21,7 +27,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 const count = (v: string | undefined, fallback: number) => (/^\d+$/.test(v ?? "") ? Number(v) : fallback);
@@ -52,29 +58,33 @@ function taskModels(): TaskModel[] {
 const TASK_MODELS = taskModels();
 const TASK_MODEL_IDS = TASK_MODELS.map((m) => m.model);
 
-function runChild(prompt: string, agent: string, model: string | undefined, cwd: string, signal?: AbortSignal) {
-  return new Promise<{ ok: boolean; text: string }>((resolve) => {
-    const worker = agent === "worker" ? ["--no-context-files"] : [];
-    const args = ["-p", "--no-session", ...worker, ...(model ? ["--model", model] : []), PREAMBLE + prompt];
-    const child = spawn("pi", args, {
-      cwd,
-      env: { ...process.env, PI_TASK_DEPTH: String(DEPTH + 1), PI_TASK_AGENT: agent },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+function startChild(prompt: string, agent: string, model: string | undefined, cwd: string) {
+  const worker = agent === "worker" ? ["--no-context-files"] : [];
+  const args = ["-p", "--no-session", ...worker, ...(model ? ["--model", model] : []), PREAMBLE + prompt];
+  const child = spawn("pi", args, {
+    cwd,
+    env: { ...process.env, PI_TASK_DEPTH: String(DEPTH + 1), PI_TASK_AGENT: agent },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const done = new Promise<{ ok: boolean; text: string }>((resolve) => {
     let out = "";
     let err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
-    const kill = () => child.kill("SIGTERM");
-    signal?.addEventListener("abort", kill, { once: true });
     child.on("error", (e) => resolve({ ok: false, text: `could not start pi: ${e.message}` }));
     child.on("close", (code) => {
-      signal?.removeEventListener("abort", kill);
       if (code === 0) resolve({ ok: true, text: out.trim() });
       else resolve({ ok: false, text: `exit ${code}${err.trim() ? `: ${err.trim().slice(-500)}` : ""}${out.trim() ? `\n${out.trim()}` : ""}` });
     });
   });
+  return { pid: child.pid, stop: () => void child.kill("SIGTERM"), done };
 }
+
+/** Is there somebody to report to later? */
+const inBackground = (ctx: ExtensionContext) =>
+  ctx.hasUI && (!process.env.SETUP_AI_BOX_RUNTIME || process.env.AGENT_TASK_BACKGROUND === "on");
+
+type Job = { description: string; stop: () => void; stopped?: boolean };
 
 export default function (pi: ExtensionAPI): void {
   if (DEPTH > 0) {
@@ -93,6 +103,35 @@ export default function (pi: ExtensionAPI): void {
   }
   if (DEPTH >= MAX_DEPTH) return;
 
+  const running = new Map<number, Job>();
+  let next = 1;
+  let closed = false;
+
+  const show = (ctx: ExtensionContext) => {
+    if (closed || !ctx.hasUI) return;
+    const names = [...running.values()].map((j) => j.description).join(", ");
+    ctx.ui.setStatus("task", running.size ? `${running.size} subagent${running.size > 1 ? "s" : ""} running: ${names} (/tasks to stop)` : undefined);
+  };
+
+  pi.registerCommand("tasks", {
+    description: "Show the subagents that run, and stop one or all",
+    handler: async (_args, ctx) => {
+      if (!running.size) return ctx.ui.notify("No subagents are running.", "info");
+      const lines = new Map([...running].map(([id, j]) => [`Stop ${id}: ${j.description}`, [j]]));
+      if (running.size > 1) lines.set("Stop all", [...running.values()]);
+      const chosen = await ctx.ui.select("Running subagents (Esc leaves them running)", [...lines.keys()]);
+      for (const job of lines.get(chosen ?? "") ?? []) {
+        job.stopped = true;
+        job.stop();
+      }
+    },
+  });
+
+  pi.on("session_shutdown", async () => {
+    closed = true;
+    for (const job of running.values()) job.stop();
+  });
+
   pi.registerTool({
     name: "task",
     label: "Task",
@@ -102,7 +141,10 @@ export default function (pi: ExtensionAPI): void {
       "or sweep across several files or directories, research, a second opinion), or to keep a long search " +
       "out of your own context. Pass several tasks to run them at once. Do a small job, a few short files, " +
       "yourself. Each subagent sees only its prompt, so brief it fully: the goal, what is ruled out, which " +
-      "files, the scope, and what to report back. Only its final message comes back to you.",
+      "files, the scope, and what to report back. Only its final message comes back to you. " +
+      "Subagents run in the background when the answer says so: it then only names them, and each one's " +
+      "report comes to you as a message when it finishes. Go on with other work or end your turn; don't " +
+      "wait for them, check on them or ask how far they are.",
     parameters: Type.Object({
       tasks: Type.Array(
         Type.Object({
@@ -137,11 +179,47 @@ export default function (pi: ExtensionAPI): void {
       const asked = params.tasks.map((t) => (t as { model?: string }).model).filter((m): m is string => !!m);
       const refused = asked.filter((m) => !TASK_MODEL_IDS.includes(m));
       if (refused.length) throw new Error(`model not allowed for a task: ${refused.join(", ")}; leave model out to use your own`);
+      const start = (t: (typeof params.tasks)[number]) => {
+        const model = (t as { model?: string }).model ?? own;
+        const child = startChild(t.prompt, WORKER_READY ? (t.subagent_type ?? "worker") : "general", model, ctx.cwd);
+        const id = next++;
+        const job: Job = { description: t.description, stop: child.stop };
+        running.set(id, job);
+        const done = child.done.finally(() => running.delete(id));
+        return { id, job, pid: child.pid, done };
+      };
+
+      if (inBackground(ctx)) {
+        const started = params.tasks.map((t) => {
+          const { id, job, pid, done } = start(t);
+          done.then((r) => {
+            if (closed) return; // the session this belonged to is gone, and pi would throw
+            show(ctx);
+            const status = job.stopped ? "stopped by the user" : r.ok ? "finished" : "failed";
+            pi.sendMessage(
+              { customType: "task", content: `[task ${id} "${t.description}" ${status}]\n${r.text || "(no output)"}`, display: true },
+              // Whoever stopped it is there and decides what comes next.
+              { triggerTurn: !job.stopped, deliverAs: "followUp" },
+            );
+          });
+          return { id, pid, description: t.description };
+        });
+        show(ctx);
+        const names = started.map((s) => `- task ${s.id} "${s.description}"${s.pid ? ` (pid ${s.pid})` : ""}`);
+        const text =
+          `Started in the background:\n${names.join("\n")}\n\nEach one's report comes to you as a message when it finishes. ` +
+          "Go on with work that doesn't need it, or end your turn: the message starts a new one. Don't wait, " +
+          "check on them or do their work yourself. `kill <pid>` stops one.";
+        return { content: [{ type: "text", text }], details: { tasks: started } }; // an agent box can read the pids
+      }
+
       let done = 0;
       const results = await Promise.all(
         params.tasks.map(async (t) => {
-          const model = (t as { model?: string }).model ?? own;
-          const r = await runChild(t.prompt, WORKER_READY ? (t.subagent_type ?? "worker") : "general", model, ctx.cwd, signal);
+          const child = start(t);
+          signal?.addEventListener("abort", child.job.stop, { once: true });
+          const r = await child.done;
+          signal?.removeEventListener("abort", child.job.stop);
           done++;
           onUpdate?.({ content: [{ type: "text", text: `${done}/${params.tasks.length} subagents finished` }], details: {} });
           return { ...r, description: t.description };
