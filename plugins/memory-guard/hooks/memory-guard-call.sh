@@ -1,4 +1,4 @@
-# hook-version: 2   # bump on any behaviour change
+# hook-version: 3   # bump on any behaviour change
 # Sourced (never executed) before every Bash tool command, through the CLAUDE_ENV_FILE that
 # memory-guard-sessionstart.sh writes. It moves the shell that is about to run the command into its own
 # transient systemd scope, capped at MEMORY_GUARD_CALL_MAX bytes with no swap, inside the slice that
@@ -8,6 +8,11 @@
 # Claude Code runs this file in the same shell process as the command, so moving `$$` moves the
 # command too, and `cd` keeps carrying over between calls. The command text is never rewritten, which
 # keeps permission rules and other hooks matching exactly what Claude sent.
+#
+# It also gives the command an empty input. Claude Code adds `< /dev/null` itself, except when the command
+# already contains a redirect or heredoc; then the shell keeps an open socket as its input, and the first
+# program that reads it (a bare `cat`, `ssh`, `python -`) waits for ever. In the background nothing ends
+# that, and the subagent or session waiting on it hangs too. A command's own `<` and pipes still win.
 #
 # Runs in bash or zsh. Prints nothing. When anything fails, the command runs uncapped, as it would
 # without this plugin.
@@ -33,3 +38,4 @@ if [ -n "${MEMORY_GUARD_CALL_MAX:-}" ] && [ -r "/proc/$$/cgroup" ] && command -v
       ;;
   esac
 fi
+if [ -S /dev/fd/0 ]; then exec < /dev/null; fi

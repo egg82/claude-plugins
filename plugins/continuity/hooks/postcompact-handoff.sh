@@ -77,7 +77,7 @@ if [ "${pre:-0}" -ge "$HARD" ]; then
   echo "  in a new labelled tab, briefed with the handoff, and tell the operator its name. Name the exact files"
   echo "  and line ranges its first task needs, never whole docs or skills to load up front."
   if [ "${HERDR_ENV:-}" = 1 ]; then
-    echo "  Once no subagent reports to you and nothing waits on the operator, run"
+    echo "  Then, unless the operator still owes you an answer, run (even with subagents still out)"
     echo "  \`bash '$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/handoff-close.sh' mark <its herdr name>\` and this pane closes when idle."
   fi
 fi

@@ -1,6 +1,6 @@
 ---
 name: fanout-craft
-description: "How to delegate to subagents or peer sessions affordably without losing work: model per agent, the brief, collecting results. Use BEFORE spawning subagents for research, sweeps or parallel work, before a controller session or rehearsing one on a fixture, when a fan-out returned less than expected, and before heavy local work, CI or an API burst on a shared host. NOT whether you may fan out."
+description: "How to delegate to subagents or peer sessions affordably without losing work: model per agent, the brief, collecting results. Use BEFORE spawning subagents for research, sweeps or parallel work, before a controller session or rehearsing one on a fixture, when a fan-out returned less than expected, when a repo's sessions fill context fast or start slowly, and before heavy local work, CI or an API burst on a shared host. NOT whether you may fan out."
 ---
 
 # Fan-out craft
@@ -37,6 +37,7 @@ whole context on every turn. Many short-lived agents are cheap; a few long-lived
 | starting or driving a peer session (§4b) | `references/peer-sessions.md` |
 | coordinating several peer sessions | `references/orchestrator-protocol.md` |
 | testing an orchestrator (or its rules) on a fixture before trusting it with real peers | `references/orchestrator-trials.md` |
+| a repo's sessions fill up fast, start slowly or hand off often | `references/session-economy.md` (measures that repo first) |
 | heavy local work, a pipeline or an API burst while other sessions run | `references/shared-resources.md` |
 
 ## 1. Choose the model per agent

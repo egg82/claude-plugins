@@ -48,6 +48,24 @@ fresh gone;      mark a-2 >/dev/null; roster false working other; stop; settle; 
 fresh undo;      mark a-2 >/dev/null; CLAUDE_CODE_SESSION_ID=old bash "$GATE" unmark >/dev/null; stop; sleep 1; ok "unmarked again: stays open" "$(closed)" no
 fresh twice;     mark a-2 >/dev/null; stop; stop; settle; sleep 0.5; ok "two turn ends: closes once" "$(closed)" yes
 fresh outside;   mark a-2 >/dev/null; echo '{"session_id":"old"}' | HERDR_ENV=0 bash "$GATE"; sleep 1; ok "outside herdr: does nothing" "$(closed)" no
+# A chain a-1 -> a-2 -> a-3, where a-2 has closed before a-1 reports late.
+where() { CLAUDE_CODE_SESSION_ID=old bash "$GATE" where "$1" 2>&1; }
+agent() { printf '{"agent_session":{"value":"%s"},"name":"%s","pane_id":"%s","focused":false,"agent_status":"working"}' "$1" "$2" "$1"; }
+crew() { local IFS=,; printf '{"result":{"agents":[%s]}}' "$*" > "$HOME/agents.json"; }
+fresh chain;     crew "$(agent old a-1)" "$(agent new a-2)"; mark a-2 >/dev/null
+crew "$(agent old a-1)" "$(agent new a-2)" "$(agent third a-3)"; CLAUDE_CODE_SESSION_ID=new bash "$GATE" mark a-3 >/dev/null
+echo '{"sessionId":"third","status":"busy","name":"Build 3"}' > "$HOME/.claude/sessions/3.json"
+ok "where: an open middle link still points on to the holder" "$(where a-2)" "running: a-3 | SendMessage name: Build 3 (1 handoff(s) on)"
+crew "$(agent old a-1)" "$(agent third a-3)"
+ok "where: a closed middle link leads to the holder" "$(where a-2)" "running: a-3 | SendMessage name: Build 3 (1 handoff(s) on)"
+ok "where: the holder itself" "$(where a-3)" "running: a-3 | SendMessage name: Build 3 (0 handoff(s) on)"
+crew "$(agent old a-1)"; where a-2 >/dev/null; ok "where: the holder is gone: says so, non-zero" "$?" 1
+where nobody >/dev/null; ok "where: unknown name: non-zero" "$?" 1
+fresh back;      crew "$(agent old a-1)" "$(agent new a-2)"; mark a-2 >/dev/null; CLAUDE_CODE_SESSION_ID=new bash "$GATE" mark a-1 >/dev/null
+ok "where: handed back: names the one who has it now" "$(where a-2)" "running: a-1 (1 handoff(s) on)"
+fresh takeback;  crew "$(agent old a-1)" "$(agent new a-2)"; mark a-2 >/dev/null; CLAUDE_CODE_SESSION_ID=old bash "$GATE" unmark >/dev/null
+ok "where: an unmarked handoff is forgotten" "$(where a-1)" "running: a-1 (0 handoff(s) on)"
+HERDR_ENV=0 bash "$GATE" where a-1 >/dev/null 2>&1; ok "where outside herdr: non-zero" "$?" 1
 fresh garbage;   echo 'not json' | bash "$GATE"; ok "unreadable payload: exits clean" "$?" 0
 
 echo; echo "pass=$pass fail=$fail"; [ "$fail" -eq 0 ]

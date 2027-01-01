@@ -127,5 +127,12 @@ check "two calls under their own caps, over the slice's: not both survive" \
   '[ "$n" -le 1 ] && cat "$tmp/a" "$tmp/b" | grep -cx exit=137 >/dev/null' \
   "survivors=$n first=[$(tr '\n' ' ' < "$tmp/a")] second=[$(tr '\n' ' ' < "$tmp/b")]"
 
+# Claude Code leaves a socket as the command's input when the command has a redirect of its own.
+sock='import socket,subprocess,sys; a,b=socket.socketpair(); sys.exit(subprocess.run(["bash","-c",sys.argv[1]],stdin=a).returncode)'
+python3 -I -c "$sock" "timeout 3 cat"; before=$?
+out=$(python3 -I -c "$sock" ". '$call'; timeout 3 cat; echo rc=\$?; echo mine | cat; cat <<< here")
+check "an open socket as input: a bare cat hangs without the hook, ends with it, own input kept" \
+  '[ "$before" = 124 ] && [ "$out" = "$(printf "rc=0\nmine\nhere")" ]' "before=$before out=$out"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 exit $(( fail > 0 ))

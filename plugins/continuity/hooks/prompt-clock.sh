@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 8   # bump on any behaviour change
+# hook-version: 9   # bump on any behaviour change
 # UserPromptSubmit: stamp the wall clock and the gap since the operator's previous message, and nudge
 # once per threshold when the context grows past 300k / 450k tokens (see the context section below).
 #
@@ -159,8 +159,9 @@ if tier > told:
     else:
         shown = ("Context is ~%s tokens; every turn re-reads all of it. Claude will wrap up with a handoff "
                  "and continue in a fresh session." % k)
-        close = (" Then, once no subagent still reports to you and you have no open question for the operator, run "
-            "`bash '%s/handoff-close.sh' mark <its herdr name>`: this pane then closes itself when idle."
+        close = (" Then, unless the operator still owes you an answer, run `bash '%s/handoff-close.sh' mark <its herdr "
+            "name>`, even with subagents still out: this pane closes itself once they are done and it is idle, and "
+            "the record lets a late report find whoever holds the work by then."
             % os.environ.get("HOOK_DIR", "")) if os.environ.get("HERDR_ENV") == "1" else ""
         told_model = ("\n[context] ~%s tokens, past the %dk mark (hard). At the next natural stopping point "
             "write the open state to ~/.claude/HANDOFF-<topic>.md and do not start new large work in this "
@@ -171,6 +172,8 @@ if tier > told:
             "task without orienting itself: name that task, the exact files with line ranges or headings it "
             "needs, and what you already checked (sha, CI state, when). Never tell it to read whole docs or to "
             "load skills up front; name a skill beside the step that needs it. "
+            "If you had to gather by hand what the next session will need again, say so to the operator: the delegation "
+            "plugin's fanout-craft skill, if installed, measures that for a repo and says what to change. "
             "If this harness can start a tracked session and work remains, start the fresh session "
             "yourself in a new labelled tab, briefed with the handoff, confirm it reached "
             "`working`, and tell the operator its name.%s Otherwise recommend a fresh session." % (k, mark, close))
