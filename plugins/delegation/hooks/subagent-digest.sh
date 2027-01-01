@@ -27,7 +27,7 @@ mkdir -p "$OUT_DIR" 2>/dev/null || exit 0
 payload=$(cat 2>/dev/null || true)
 [ -n "$payload" ] || exit 0
 
-HOOK_PAYLOAD="$payload" OUT_DIR="$OUT_DIR" python3 - <<'PY' 2>/dev/null
+HOOK_PAYLOAD="$payload" OUT_DIR="$OUT_DIR" python3 -I - <<'PY' 2>/dev/null
 import json, os, sys, time
 
 try:

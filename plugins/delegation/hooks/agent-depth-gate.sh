@@ -25,7 +25,7 @@ MAX_DEPTH="${CLAUDE_MAX_SPAWN_DEPTH:-2}"
 payload=$(cat 2>/dev/null || true)
 [ -n "$payload" ] || exit 0
 
-HOOK_PAYLOAD="$payload" MAX_DEPTH="$MAX_DEPTH" python3 - <<'PY'
+HOOK_PAYLOAD="$payload" MAX_DEPTH="$MAX_DEPTH" python3 -I - <<'PY'
 import json, os, sys, glob
 
 try:

@@ -12,7 +12,7 @@
 set -uo pipefail
 # PreCompact delivers JSON on stdin; session_id is the only reliable way to identify OUR task dir.
 _payload=$(cat 2>/dev/null || true)
-SID=$(printf '%s' "$_payload" | python3 -c 'import json,sys
+SID=$(printf '%s' "$_payload" | python3 -I -c 'import json,sys
 try: print(json.load(sys.stdin).get("session_id") or "")
 except Exception: print("")' 2>/dev/null)
 mkdir -p "${HOME}/.claude" 2>/dev/null || true

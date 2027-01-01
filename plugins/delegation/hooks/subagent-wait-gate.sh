@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 3   # bump on any behaviour change
+# hook-version: 4   # bump on any behaviour change
 # PreToolUse(Bash|Monitor): a SUBAGENT may not arm a Monitor, or wait out CI (gh run watch, gh pr checks --watch,
 # glab ci status --live, glab ci trace, glab ci view).
 #
@@ -11,7 +11,7 @@
 set -uo pipefail
 payload=$(cat 2>/dev/null || true)
 [ -z "$payload" ] && exit 0
-PAYLOAD="$payload" python3 - <<'PY'
+PAYLOAD="$payload" python3 -I - <<'PY'
 import json, os, sys
 try:
     d = json.loads(os.environ["PAYLOAD"])

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hook-version: 5   # bump on any behaviour change
+# hook-version: 6   # bump on any behaviour change
 # PreToolUse(Bash): refuse `glab mr merge` while the MR has no pipeline that can gate it.
 #
 # WHY: `glab mr merge` (with --yes or --auto-merge) waits only for a RUNNING pipeline. With the
@@ -25,7 +25,7 @@
 #     a network blip must not stop all merging; the warning says the gate did not run)
 #
 # Test: bash test-glab-merge-gate.sh beside this hook (stubs glab on PATH).
-exec python3 -c '
+exec python3 -I -c '
 import json, os, re, shlex, subprocess, sys
 
 data = json.load(sys.stdin)
