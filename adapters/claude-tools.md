@@ -10,6 +10,8 @@ use the stand-in below. Don't skip the step, and say which stand-in you used.
   without it, run `pi -p --no-session "<brief>"` with bash, several at once with `&` and `wait`, and start
   each brief with "You are a subagent: do the work yourself and start no other agents." The agent sees
   only its brief, which is the point of a cold read.
+  **Subagents in the background:** when `task` answers that they were started, each report arrives as a
+  message. Go on with other work or end your turn; don't wait, poll or do their work yourself.
 - **A model named for a subagent** (`haiku`, `sonnet`, `opus`, or a `model` argument): `opus` means your
   own model. `sonnet` or `haiku` means the cheapest listed model whose note fits the work: in pi, from the
   `task` tool's `model` list; in OpenCode, the matching `worker-<model>` subagent type. With no such list,
@@ -24,7 +26,8 @@ use the stand-in below. Don't skip the step, and say which stand-in you used.
 - **`run_in_background` or `Monitor`:** use `bash_bg` (pi's from `adapters/pi-bg.ts`, OpenCode's from
   `adapters/opencode-bg.js`); its exit arrives as a message. For a `Monitor` that reports every event,
   make the command exit on the first one and start it again after each. Without `bash_bg`, run the
-  command in the foreground with a `timeout`.
+  command in the foreground with a `timeout`. A `bash` command that still runs after 10 minutes becomes
+  such a job by itself, and the answer says so: don't start it again.
 - **`claude -p`:** `pi -p --no-session` or `opencode run`.
 - **Claude Code's files:** `~/.claude/memory/` and `CLAUDE.md` mean your global
   `AGENTS.md` (`~/.config/opencode/` or `~/.pi/agent/`). Session transcripts are under `~/.pi/agent/sessions/` in
